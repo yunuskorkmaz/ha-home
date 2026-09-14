@@ -173,6 +173,24 @@ Emülatörler Data Layer'ı test edemez: `phone_api36` Play Store'suz
 imaj, Wear OS uygulaması yok (`API_UNAVAILABLE`). Köprü gerçek
 cihazlarda denenir.
 
+İkinci saat emülatörü `wear_large_round_api36` (227dp, Watch7 44mm'ye
+yakın). Emülatörde Data Layer olmadığı için düzen denemelerinde örnek
+config debug alıcısıyla yazılır (yalnızca debug APK'da; mevcut
+bağlantıyı korur):
+
+```bash
+adb -s <saat> shell am broadcast \
+  -n dev.yunuskorkmaz.evtile/dev.yunuskorkmaz.evtile.wear.debug.DebugConfigReceiver \
+  --ei header 2 --ei buttons 6 --ez footer true
+```
+
+Sistem art arda gelen `requestUpdate()` çağrılarını seyreltir; config
+değiştirip hemen ekran görüntüsü alınırsa eski tile görünebilir.
+Aralarda ~20-25 sn bekle.
+
+Tile önizlemeleri `wear/.../tile/TilePreviews.kt`'te (Android Studio'da
+görünür; komut satırında çizilmez).
+
 Telefon emülatörü `phone_api36` (genelde `emulator-5556`). Emülatörden
 host makineye `10.0.2.2` ile erişilir; bağlantı ekranını gerçek HA
 olmadan denemek için host'ta `/api/config`'e yanıt veren bir sunucu

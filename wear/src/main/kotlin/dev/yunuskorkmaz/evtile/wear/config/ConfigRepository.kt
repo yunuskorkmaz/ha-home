@@ -19,13 +19,15 @@ class ConfigRepository(context: Context) {
     private val appContext = context.applicationContext
     private val secretStore = SecretStore(appContext)
 
-    suspend fun load(): TileConfig? {
+    // Çizim token'a ihtiyaç duymaz; includeToken=false Keystore erişimini atlar.
+    suspend fun load(includeToken: Boolean = true): TileConfig? {
         val json = try {
             appContext.configDataStore.data.first()[CONFIG_JSON]
         } catch (_: IOException) {
             null
         } ?: return null
         val config = ConfigJson.decode(json) ?: return null
+        if (!includeToken) return config
         val token = secretStore.readToken().orEmpty()
         return config.copy(connection = config.connection.copy(token = token))
     }

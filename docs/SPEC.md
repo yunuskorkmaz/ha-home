@@ -185,12 +185,25 @@ tutulan her şey bir sonraki istekte kaybolmuş olabilir.
 - Alt: footer satırı, tek satır küçük metin.
 - Dış kenarlardan 14dp padding.
 
-Hedef ekran küçük yuvarlak: 40mm Watch 7 yaklaşık 200-216dp çap.
-5-6 düğmede 2×3 ızgara (184×120dp) + header + footer + padding ≈ 200dp
-eder; yuvarlak ekranda üst ve alt satır kırpılabilir. 5. adımda
-`@Preview` küçük yuvarlak cihazla doğrulanır. Sığmazsa çözüm o adımda
-seçilir; adaylar: 5-6 düğmede footer'ı gizlemek, düğme boyutunu
-küçültmek (en az 48dp).
+Yuvarlak ekranda 56dp'lik 3 sütunlu ızgara (184×120dp) header ve footer
+olmadan bile köşelerden taşar. Bu yüzden yerleşim ekran boyutuna göre
+hesaplanır (`TileGeometryFitter`):
+
+- Yığın (header / ızgara / footer) dikeyde ortalanır. Yuvarlak ekranda
+  her düğme satırının uç köşesi (14dp yuvarlatma dahil) daire kenarından
+  6dp içeride kalmalı; metin satırları bulundukları yükseklikteki kiriş
+  genişliğine sığdırılır, taşan metin "…" ile kısalır.
+- Sığmazsa sırasıyla: düğmeler 56dp'den 2dp adımlarla 48dp'ye küçülür →
+  footer gizlenir → header gizlenir. Footer header'sız gösterilmez.
+  Düğme hiçbir koşulda 48dp'nin altına inmez.
+- Dikdörtgen ekranda 14dp kenar boşluğu kullanılır.
+
+Emülatörde görülen sonuç:
+
+| Ekran | 6 düğme | 5 düğme | 4 düğme | 3 düğme | düğmesiz |
+|---|---|---|---|---|---|
+| 192dp (küçük yuvarlak) | yalnız ızgara | header + ızgara | header + ızgara | tam | header + footer |
+| 227dp (büyük yuvarlak, Watch7 44mm'ye yakın) | tam | tam | tam | tam | header + footer |
 
 ### 3.4 Dokunma
 

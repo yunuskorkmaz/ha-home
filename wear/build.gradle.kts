@@ -31,4 +31,9 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.coroutines.guava)
     implementation(libs.androidx.datastore.preferences)
+    implementation(libs.wear.tiles.tooling.preview)
+    implementation(libs.wear.tooling.preview)
+    debugImplementation(libs.wear.tiles.tooling)
+
+    testImplementation(libs.junit)
 }

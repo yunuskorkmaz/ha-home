@@ -3,4 +3,5 @@
     <string name="app_name">Ev Tile</string>
     <string name="tile_label">Ev</string>
     <string name="tile_not_configured">Telefondan ayarlayın</string>
+    <string name="tile_empty_layout">Düzen boş; telefondan entity ekleyin</string>
 </resources>

@@ -1,20 +1,179 @@
 package dev.yunuskorkmaz.evtile.wear.tile
 
 import android.content.Context
+import androidx.wear.protolayout.ActionBuilders
+import androidx.wear.protolayout.ColorBuilders.argb
+import androidx.wear.protolayout.DeviceParametersBuilders
 import androidx.wear.protolayout.DeviceParametersBuilders.DeviceParameters
+import androidx.wear.protolayout.DimensionBuilders.dp
+import androidx.wear.protolayout.DimensionBuilders.expand
+import androidx.wear.protolayout.DimensionBuilders.sp
+import androidx.wear.protolayout.LayoutElementBuilders
+import androidx.wear.protolayout.LayoutElementBuilders.Box
+import androidx.wear.protolayout.LayoutElementBuilders.Column
 import androidx.wear.protolayout.LayoutElementBuilders.LayoutElement
+import androidx.wear.protolayout.LayoutElementBuilders.Row
+import androidx.wear.protolayout.LayoutElementBuilders.Spacer
+import androidx.wear.protolayout.LayoutElementBuilders.Text
+import androidx.wear.protolayout.ModifiersBuilders
 import androidx.wear.protolayout.material3.materialScope
 import androidx.wear.protolayout.material3.primaryLayout
 import androidx.wear.protolayout.material3.text
 import androidx.wear.protolayout.types.layoutString
+import dev.yunuskorkmaz.evtile.shared.tile.ButtonCell
+import dev.yunuskorkmaz.evtile.shared.tile.HeaderCell
+import dev.yunuskorkmaz.evtile.shared.tile.TileContent
 import dev.yunuskorkmaz.evtile.wear.R
 
 // Yapılandırma henüz gelmemişken gösterilen tile.
 fun notConfiguredLayout(context: Context, deviceParameters: DeviceParameters): LayoutElement =
+    messageLayout(context, deviceParameters, context.getString(R.string.tile_not_configured))
+
+// Config var ama header, düğme ve footer'ın hiçbiri seçilmemiş.
+fun emptyLayout(context: Context, deviceParameters: DeviceParameters): LayoutElement =
+    messageLayout(context, deviceParameters, context.getString(R.string.tile_empty_layout))
+
+private fun messageLayout(context: Context, deviceParameters: DeviceParameters, message: String): LayoutElement =
     materialScope(context, deviceParameters) {
-        primaryLayout(
-            mainSlot = {
-                text(context.getString(R.string.tile_not_configured).layoutString)
-            },
+        primaryLayout(mainSlot = { text(message.layoutString) })
+    }
+
+fun tileLayout(deviceParameters: DeviceParameters, content: TileContent): LayoutElement {
+    val geometry = TileGeometryFitter.fit(
+        screen = ScreenShape(
+            widthDp = deviceParameters.screenWidthDp.toFloat(),
+            heightDp = deviceParameters.screenHeightDp.toFloat(),
+            isRound = deviceParameters.screenShape == DeviceParametersBuilders.SCREEN_SHAPE_ROUND,
+        ),
+        headerCount = content.header.size,
+        buttonRows = content.buttonRows,
+        hasFooter = content.footer != null,
+    )
+    val accent = content.accentColor ?: Theme.DEFAULT_ACCENT
+
+    val sections = buildList {
+        if (geometry.showHeader) add(headerRow(content.header, geometry.headerWidth))
+        if (content.buttons.isNotEmpty()) add(buttonGrid(content, geometry.buttonSize, accent))
+        if (geometry.showFooter && content.footer != null) add(footerRow(content.footer!!, geometry.footerWidth))
+    }
+
+    val column = Column.Builder()
+        .setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
+    sections.forEachIndexed { index, section ->
+        if (index > 0) column.addContent(verticalSpace(Dimens.SECTION_GAP))
+        column.addContent(section)
+    }
+
+    return Box.Builder()
+        .setWidth(expand())
+        .setHeight(expand())
+        .setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
+        .setVerticalAlignment(LayoutElementBuilders.VERTICAL_ALIGN_CENTER)
+        .addContent(column.build())
+        .build()
+}
+
+private fun headerRow(cells: List<HeaderCell>, width: Float): LayoutElement {
+    val cellWidth = width / cells.size
+    val row = Row.Builder()
+        .setWidth(dp(width))
+        .setHeight(dp(Dimens.HEADER_HEIGHT))
+        .setVerticalAlignment(LayoutElementBuilders.VERTICAL_ALIGN_CENTER)
+    for (cell in cells) {
+        row.addContent(
+            Column.Builder()
+                .setWidth(dp(cellWidth))
+                .setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
+                .addContent(singleLineText(cell.value, Dimens.HEADER_VALUE_TEXT, Theme.HEADER_VALUE, bold = true))
+                .addContent(singleLineText(cell.label, Dimens.HEADER_LABEL_TEXT, Theme.SECONDARY_TEXT))
+                .build(),
         )
     }
+    return row.build()
+}
+
+private fun buttonGrid(content: TileContent, size: Float, accent: Int): LayoutElement {
+    val grid = Column.Builder().setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
+    var index = 0
+    content.buttonRows.forEachIndexed { rowIndex, count ->
+        if (rowIndex > 0) grid.addContent(verticalSpace(Dimens.BUTTON_GAP))
+        val row = Row.Builder().setVerticalAlignment(LayoutElementBuilders.VERTICAL_ALIGN_CENTER)
+        repeat(count) { column ->
+            if (column > 0) row.addContent(horizontalSpace(Dimens.BUTTON_GAP))
+            row.addContent(button(content.buttons[index++], size, accent))
+        }
+        grid.addContent(row.build())
+    }
+    return grid.build()
+}
+
+private fun button(cell: ButtonCell, size: Float, accent: Int): LayoutElement {
+    val background = ModifiersBuilders.Background.Builder()
+        .setColor(argb(if (cell.active) accent else Theme.BUTTON_INACTIVE_FILL))
+        .setCorner(ModifiersBuilders.Corner.Builder().setRadius(dp(Dimens.BUTTON_CORNER)).build())
+        .build()
+    val modifiers = ModifiersBuilders.Modifiers.Builder()
+        .setBackground(background)
+        .setSemantics(ModifiersBuilders.Semantics.Builder().setContentDescription(cell.label).build())
+    if (!cell.active) {
+        modifiers.setBorder(
+            ModifiersBuilders.Border.Builder()
+                .setWidth(dp(Dimens.BUTTON_BORDER))
+                .setColor(argb(Theme.BUTTON_INACTIVE_BORDER))
+                .build(),
+        )
+    }
+    // Dokunma işleme 6. adımda; LoadAction yeni bir tile isteği tetikler ve
+    // lastClickableId bu id olur.
+    if (cell.actionable) {
+        modifiers.setClickable(
+            ModifiersBuilders.Clickable.Builder()
+                .setId(cell.clickableId)
+                .setOnClick(ActionBuilders.LoadAction.Builder().build())
+                .build(),
+        )
+    }
+    val labelColor = when {
+        !cell.actionable -> Theme.BUTTON_PASSIVE_LABEL
+        cell.active -> Theme.BUTTON_ACTIVE_LABEL
+        else -> Theme.BUTTON_INACTIVE_LABEL
+    }
+    return Box.Builder()
+        .setWidth(dp(size))
+        .setHeight(dp(size))
+        .setModifiers(modifiers.build())
+        .addContent(
+            Box.Builder()
+                .setWidth(dp(size - 2 * Dimens.BUTTON_LABEL_PADDING))
+                .addContent(singleLineText(cell.label, Dimens.BUTTON_LABEL_TEXT, labelColor))
+                .build(),
+        )
+        .build()
+}
+
+private fun footerRow(text: String, width: Float): LayoutElement =
+    Box.Builder()
+        .setWidth(dp(width))
+        .setHeight(dp(Dimens.FOOTER_HEIGHT))
+        .addContent(singleLineText(text, Dimens.FOOTER_TEXT, Theme.SECONDARY_TEXT))
+        .build()
+
+private fun singleLineText(value: String, sizeSp: Float, color: Int, bold: Boolean = false): LayoutElement =
+    Text.Builder()
+        .setText(value)
+        .setMaxLines(1)
+        .setOverflow(LayoutElementBuilders.TEXT_OVERFLOW_ELLIPSIZE)
+        .setFontStyle(
+            LayoutElementBuilders.FontStyle.Builder()
+                .setSize(sp(sizeSp))
+                .setColor(argb(color))
+                .setWeight(
+                    if (bold) LayoutElementBuilders.FONT_WEIGHT_BOLD else LayoutElementBuilders.FONT_WEIGHT_NORMAL,
+                )
+                .build(),
+        )
+        .build()
+
+private fun verticalSpace(height: Float): LayoutElement = Spacer.Builder().setHeight(dp(height)).build()
+
+private fun horizontalSpace(width: Float): LayoutElement = Spacer.Builder().setWidth(dp(width)).build()
