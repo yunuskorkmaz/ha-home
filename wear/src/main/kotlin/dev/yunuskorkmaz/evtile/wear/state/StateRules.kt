@@ -1,0 +1,41 @@
+package dev.yunuskorkmaz.evtile.wear.state
+
+import dev.yunuskorkmaz.evtile.shared.ha.AddressKind
+import dev.yunuskorkmaz.evtile.shared.tile.EntityValue
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class CachedValues(val fetchedAt: Long, val values: Map<String, EntityValue>)
+
+@Serializable
+data class StoredAddress(val kind: AddressKind, val since: Long)
+
+@Serializable
+data class ActiveOverride(val active: Boolean, val at: Long)
+
+// Saklanan tile durumunun ne zaman geçerli sayılacağı. Saf fonksiyonlar;
+// saat dışarıdan verilir.
+object StateRules {
+
+    // Bu süre içinde tile açılırsa ağa çıkılmaz.
+    const val VALUES_TTL_MS = 60_000L
+
+    // Servis işi çalışmazsa (öldürüldü, kota) optimistik görünüm sonsuza kalmasın.
+    const val OVERRIDE_TTL_MS = 15_000L
+
+    // Dış adrese düşüldükten sonra iç adres bu aralıkla yeniden denenir;
+    // aksi halde eve dönülünce dış adres (daha yavaş) kalıcı olur.
+    const val INTERNAL_REPROBE_MS = 10 * 60_000L
+
+    fun isFresh(cached: CachedValues?, now: Long): Boolean =
+        cached != null && now - cached.fetchedAt in 0 until VALUES_TTL_MS
+
+    fun liveOverrides(all: Map<String, ActiveOverride>, now: Long): Map<String, Boolean> =
+        all.filterValues { now - it.at in 0 until OVERRIDE_TTL_MS }.mapValues { it.value.active }
+
+    fun preferredAddress(stored: StoredAddress?, now: Long): AddressKind? = when {
+        stored == null -> null
+        stored.kind == AddressKind.EXTERNAL && now - stored.since >= INTERNAL_REPROBE_MS -> AddressKind.INTERNAL
+        else -> stored.kind
+    }
+}

@@ -25,6 +25,8 @@ data class TileContent(
         fun from(
             config: TileConfig,
             values: Map<String, EntityValue>,
+            // Dokunulmuş, sonucu henüz gelmemiş düğmeler: entity id → beklenen açık durumu.
+            activeOverrides: Map<String, Boolean> = emptyMap(),
             formatter: ValueFormatter = ValueFormatter(),
         ): TileContent = TileContent(
             header = config.header.take(TileConfig.MAX_HEADER_ITEMS).map { item ->
@@ -37,7 +39,8 @@ data class TileContent(
                 ButtonCell(
                     clickableId = buttonClickableId(index),
                     label = item.label,
-                    active = ActiveState.isActive(item.entityId, values[item.entityId]?.state),
+                    active = activeOverrides[item.entityId]
+                        ?: ActiveState.isActive(item.entityId, values[item.entityId]?.state),
                     actionable = ServiceMapping.resolve(item.entityId, item.action) != null,
                 )
             },

@@ -4,6 +4,8 @@
 
     <uses-feature android:name="android.hardware.type.watch" />
 
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <!-- Şifreli depo anahtarı Keystore'da; yedekten veya cihazdan cihaza
          aktarımla dönen veri çözülemez. allowBackup yalnızca bulut yedeğini
          kapatır, API 31+ cihaz aktarımı için dataExtractionRules gerekir.
@@ -14,7 +16,8 @@
         android:dataExtractionRules="@xml/data_extraction_rules"
         tools:ignore="DataExtractionRules"
         android:icon="@drawable/ic_tile"
-        android:label="@string/app_name">
+        android:label="@string/app_name"
+        android:networkSecurityConfig="@xml/network_security_config">
 
         <!-- Telefon uygulaması saatin çalışması için ön koşul değil. -->
         <meta-data

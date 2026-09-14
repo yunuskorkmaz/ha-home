@@ -25,6 +25,8 @@ import dev.yunuskorkmaz.evtile.shared.tile.HeaderCell
 import dev.yunuskorkmaz.evtile.shared.tile.TileContent
 import dev.yunuskorkmaz.evtile.wear.R
 
+private const val MESSAGE_MAX_LINES = 3
+
 // Yapılandırma henüz gelmemişken gösterilen tile.
 fun notConfiguredLayout(context: Context, deviceParameters: DeviceParameters): LayoutElement =
     messageLayout(context, deviceParameters, context.getString(R.string.tile_not_configured))
@@ -35,7 +37,7 @@ fun emptyLayout(context: Context, deviceParameters: DeviceParameters): LayoutEle
 
 private fun messageLayout(context: Context, deviceParameters: DeviceParameters, message: String): LayoutElement =
     materialScope(context, deviceParameters) {
-        primaryLayout(mainSlot = { text(message.layoutString) })
+        primaryLayout(mainSlot = { text(message.layoutString, maxLines = MESSAGE_MAX_LINES) })
     }
 
 fun tileLayout(deviceParameters: DeviceParameters, content: TileContent): LayoutElement {
@@ -64,11 +66,17 @@ fun tileLayout(deviceParameters: DeviceParameters, content: TileContent): Layout
         column.addContent(section)
     }
 
+    // Üst boşluk 2×kayma: ortalanmış içerik merkezden kayma kadar aşağı iner.
     return Box.Builder()
         .setWidth(expand())
         .setHeight(expand())
         .setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
         .setVerticalAlignment(LayoutElementBuilders.VERTICAL_ALIGN_CENTER)
+        .setModifiers(
+            ModifiersBuilders.Modifiers.Builder()
+                .setPadding(ModifiersBuilders.Padding.Builder().setTop(dp(2 * geometry.verticalOffset)).build())
+                .build(),
+        )
         .addContent(column.build())
         .build()
 }
@@ -83,6 +91,16 @@ private fun headerRow(cells: List<HeaderCell>, width: Float): LayoutElement {
         row.addContent(
             Column.Builder()
                 .setWidth(dp(cellWidth))
+                .setModifiers(
+                    ModifiersBuilders.Modifiers.Builder()
+                        .setPadding(
+                            ModifiersBuilders.Padding.Builder()
+                                .setStart(dp(Dimens.HEADER_CELL_PADDING))
+                                .setEnd(dp(Dimens.HEADER_CELL_PADDING))
+                                .build(),
+                        )
+                        .build(),
+                )
                 .setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
                 .addContent(singleLineText(cell.value, Dimens.HEADER_VALUE_TEXT, Theme.HEADER_VALUE, bold = true))
                 .addContent(singleLineText(cell.label, Dimens.HEADER_LABEL_TEXT, Theme.SECONDARY_TEXT))

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- İç adres (http://192.168...) kullanıcı tarafından girildiği için alan
+     adına göre kısıtlanamaz; düz HTTP genel olarak açılır. Dış adresin
+     https olması bağlantı formunda zorunlu tutulur. -->
+<network-security-config xmlns:tools="http://schemas.android.com/tools">
+    <base-config
+        cleartextTrafficPermitted="true"
+        tools:ignore="InsecureBaseConfiguration">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

@@ -6,6 +6,10 @@ import dev.yunuskorkmaz.evtile.shared.config.FooterItem
 import dev.yunuskorkmaz.evtile.shared.config.FooterMode
 import dev.yunuskorkmaz.evtile.shared.config.HeaderItem
 import dev.yunuskorkmaz.evtile.shared.config.TileConfig
+import dev.yunuskorkmaz.evtile.shared.tile.EntityValue
+import java.time.OffsetDateTime
+import java.time.format.DateTimeFormatter
+import kotlin.math.absoluteValue
 
 // Yalnızca önizleme ve debug için örnek config. Uygulama akışı entity id'lerini
 // her zaman telefondan gelen config'ten alır.
@@ -36,4 +40,21 @@ object TilePreviewSamples {
         buttons = buttonItems.take(buttons),
         footer = if (footer) FooterItem("binary_sensor.front_door", FooterMode.LAST_CHANGED, "Kapı ") else null,
     )
+
+    // Önizleme için entity id'sine göre sabit sahte değerler.
+    fun values(config: TileConfig): Map<String, EntityValue> = buildMap {
+        for (item in config.header) {
+            val tenths = item.entityId.hashCode().absoluteValue % 400
+            put(item.entityId, EntityValue(state = (tenths / 10.0).toString()))
+        }
+        config.buttons.forEachIndexed { index, item ->
+            put(item.entityId, EntityValue(state = if (index % 2 == 0) "on" else "off"))
+        }
+        config.footer?.let { footer ->
+            val changed = OffsetDateTime.now().minusMinutes(FOOTER_MINUTES_AGO)
+            put(footer.entityId, EntityValue("off", lastChanged = changed.format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)))
+        }
+    }
+
+    private const val FOOTER_MINUTES_AGO = 12L
 }

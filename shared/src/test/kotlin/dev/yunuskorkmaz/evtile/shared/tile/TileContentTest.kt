@@ -44,7 +44,7 @@ class TileContentTest {
                 "sensor.temp" to EntityValue("21.46", "°C"),
                 "sensor.humidity" to EntityValue("48.7", "%"),
             ),
-            formatter,
+            formatter = formatter,
         )
 
         assertEquals(listOf(HeaderCell("Salon", "21,5 °C"), HeaderCell("Nem", "49")), content.header)
@@ -74,14 +74,14 @@ class TileContentTest {
         val content = TileContent.from(
             config(),
             mapOf("binary_sensor.door" to EntityValue("off", lastChanged = "2026-09-15T07:05:00+00:00")),
-            formatter,
+            formatter = formatter,
         )
         assertEquals("Kapı 10:05", content.footer)
     }
 
     @Test
     fun `header and buttons are capped`() {
-        val content = TileContent.from(config(buttons = 8), emptyMap(), formatter)
+        val content = TileContent.from(config(buttons = 8), emptyMap(), formatter = formatter)
         assertEquals(2, content.header.size)
         assertEquals(6, content.buttons.size)
     }
@@ -114,11 +114,23 @@ class TileContentTest {
                 "cover.garage" to EntityValue("opening"),
                 "scene.movie" to EntityValue("2026-09-15T07:05:00+00:00"),
             ),
-            formatter,
+            formatter = formatter,
         )
 
         assertEquals(listOf(true, true, false, false, false), content.buttons.map { it.active })
         assertEquals(listOf(true, true, true, false, false), content.buttons.map { it.actionable })
+    }
+
+    @Test
+    fun `active override wins over reported state`() {
+        val cfg = config().copy(buttons = listOf(ButtonItem("light.kitchen", "Mutfak"), ButtonItem("light.hall", "Hol")))
+        val content = TileContent.from(
+            cfg,
+            mapOf("light.kitchen" to EntityValue("on"), "light.hall" to EntityValue("on")),
+            activeOverrides = mapOf("light.kitchen" to false),
+            formatter = formatter,
+        )
+        assertEquals(listOf(false, true), content.buttons.map { it.active })
     }
 
     @Test
@@ -134,7 +146,7 @@ class TileContentTest {
         assertEquals(0x80112233.toInt(), ColorHex.parse("#80112233"))
         assertNull(ColorHex.parse("#12345"))
         assertNull(ColorHex.parse("brown"))
-        assertTrue(TileContent.from(config().copy(accentColor = "x"), emptyMap(), formatter).accentColor == null)
-        assertFalse(TileContent.from(config(), emptyMap(), formatter).accentColor == null)
+        assertTrue(TileContent.from(config().copy(accentColor = "x"), emptyMap(), formatter = formatter).accentColor == null)
+        assertFalse(TileContent.from(config(), emptyMap(), formatter = formatter).accentColor == null)
     }
 }

@@ -10,6 +10,7 @@ import com.google.android.gms.wearable.WearableListenerService
 import dev.yunuskorkmaz.evtile.shared.config.ConfigJson
 import dev.yunuskorkmaz.evtile.shared.datalayer.DataLayerProtocol
 import dev.yunuskorkmaz.evtile.wear.config.ConfigRepository
+import dev.yunuskorkmaz.evtile.wear.state.TileStateStore
 import dev.yunuskorkmaz.evtile.wear.tile.HomeTileService
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.tasks.await
@@ -51,6 +52,8 @@ class ConfigListenerService : WearableListenerService() {
             Log.w(TAG, "Config kaydedilemedi (sentAt=${received.sentAt})")
             return
         }
+        // Entity listesi değişmiş olabilir; eski önbellek yeni config için taze sayılmasın.
+        TileStateStore(this).invalidateValues()
         // Config nesnesi loglanmaz, yalnızca sayılar; token hiçbir biçimde loga girmez.
         Log.i(
             TAG,

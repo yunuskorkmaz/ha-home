@@ -171,6 +171,15 @@ Tek istek. Yapılandırmadaki entity listesinden Jinja şablonu üretilir ve
 (6 sn). Başarılı olan adres bir sonraki çağrı için hatırlanır.
 
 Durum önbelleği 60 saniye; bu süre içinde tile açılırsa ağa çıkılmaz.
+Önbellek bayatsa tile en fazla 3 sn ağı bekler; yetişmezse son bilinen
+değerlerle çizilir. Dokunuş isteğinde hiç ağa çıkılmaz.
+
+Dış adrese düşüldükten 10 dk sonra iç adres yeniden önce denenir; aksi
+halde eve dönülünce dış adres kalıcı olurdu.
+
+Template çıktısı: `{"<entity_id>": {"s": durum, "u": birim, "c":
+last_changed}}`. Şablona yalnızca `^[a-z0-9_]+\.[a-z0-9_]+$` biçimindeki
+id'ler girer.
 
 Önbellek, hatırlanan adres ve optimistik durum (§3.4) bellekte değil
 DataStore'da tutulur. `TileService` istekler arasında yaşamaz; bellekte
@@ -189,21 +198,24 @@ Yuvarlak ekranda 56dp'lik 3 sütunlu ızgara (184×120dp) header ve footer
 olmadan bile köşelerden taşar. Bu yüzden yerleşim ekran boyutuna göre
 hesaplanır (`TileGeometryFitter`):
 
-- Yığın (header / ızgara / footer) dikeyde ortalanır. Yuvarlak ekranda
+- Yığın (header / ızgara / footer) dikeyde ortalanır; yuvarlak ekranda
+  sığmazsa 20dp'ye kadar aşağı kaydırılır (header geniş, footer dar
+  olduğu için header'a dairenin geniş kısmı kalır). Yuvarlak ekranda
   her düğme satırının uç köşesi (14dp yuvarlatma dahil) daire kenarından
   6dp içeride kalmalı; metin satırları bulundukları yükseklikteki kiriş
   genişliğine sığdırılır, taşan metin "…" ile kısalır.
+- Header hücresi 68dp'den dar olamaz ("21.5 °C" 18sp kalın yazıda ~64dp).
 - Sığmazsa sırasıyla: düğmeler 56dp'den 2dp adımlarla 48dp'ye küçülür →
   footer gizlenir → header gizlenir. Footer header'sız gösterilmez.
   Düğme hiçbir koşulda 48dp'nin altına inmez.
 - Dikdörtgen ekranda 14dp kenar boşluğu kullanılır.
 
-Emülatörde görülen sonuç:
+Emülatörde görülen sonuç (2 header + footer ile):
 
-| Ekran | 6 düğme | 5 düğme | 4 düğme | 3 düğme | düğmesiz |
-|---|---|---|---|---|---|
-| 192dp (küçük yuvarlak) | yalnız ızgara | header + ızgara | header + ızgara | tam | header + footer |
-| 227dp (büyük yuvarlak, Watch7 44mm'ye yakın) | tam | tam | tam | tam | header + footer |
+| Ekran | 6 düğme | 4 düğme | 3 düğme | düğmesiz |
+|---|---|---|---|---|
+| 192dp (küçük yuvarlak) | yalnız ızgara (48dp) | yalnız ızgara | tam | header + footer |
+| 227dp (büyük yuvarlak, Watch7 44mm'ye yakın) | tam (52dp) | tam (54dp) | tam | header + footer |
 
 ### 3.4 Dokunma
 
@@ -224,7 +236,14 @@ Emülatörde görülen sonuç:
 
 Sistem `requestUpdate()` çağrılarını seyreltebilir. Bu yüzden optimistik
 durum DataStore'da tutulur ve silinene kadar tile her istekte onu
-kullanır.
+kullanır. İş hiç çalışmazsa optimistik durum 15 sn sonra geçersiz sayılır.
+
+`turn_on` / `press` (sahne, script, buton) düğmeyi iş bitene kadar açık
+gösterir; durumu olmayan domain'lerde "basıldı" geri bildirimi budur.
+
+İş 1.5 sn bekledikten sonra değerleri kendisi okuyup önbelleğe yazar;
+böylece `requestUpdate()` seyreltilse bile bir sonraki tile isteği ağa
+çıkmadan doğru durumu çizer.
 
 ---
 
@@ -282,7 +301,8 @@ Her adım tek oturumda bitecek büyüklükte.
   çalışması için ön koşul değil.
 - `POST /api/template` uzun şablonlarda yavaşlar; entity sayısını 10
   civarında tut.
-- `last_changed` UTC gelir, `as_local` ile çevir.
+- `last_changed` UTC gelir; yerel saate çevirme saatte `ValueFormatter`'da
+  yapılır (HA'nın değil saatin saat dilimi geçerli).
 - Android 9+ düz HTTP'yi varsayılan olarak engeller. `http://` iç adres
   için iki modülde de `network_security_config` gerekir. İç adres
   kullanıcı girdiği için alan adına göre kısıtlanamaz,

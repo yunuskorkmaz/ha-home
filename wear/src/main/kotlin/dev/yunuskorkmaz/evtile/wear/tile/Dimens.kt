@@ -22,13 +22,23 @@ object Dimens {
 
     const val SECTION_GAP = 6f
 
+    // Yuvarlak ekranda yığın en fazla bu kadar aşağı kaydırılabilir: header geniş,
+    // footer dar olduğu için aşağı kaydırmak header'a dairenin geniş kısmını verir.
+    const val MAX_VERTICAL_SHIFT = 20f
+    const val VERTICAL_SHIFT_STEP = 2f
+
     const val HEADER_HEIGHT = 38f
-    const val HEADER_VALUE_TEXT = 20f
+    const val HEADER_VALUE_TEXT = 18f
     const val HEADER_LABEL_TEXT = 11f
-    const val HEADER_CELL_MIN_WIDTH = 48f
+    // "21.5 °C" gibi tipik bir değer 18sp kalın yazıda ~64dp tutar; daha dar
+    // hücrede değer "…" ile kesilir. Yerleşim hesabı header'ı bundan daraltmaz.
+    const val HEADER_CELL_MIN_WIDTH = 68f
 
     // Geniş satırda (ör. düğmesiz düzen) hücreler kenarlara dağılmasın.
-    const val HEADER_CELL_MAX_WIDTH = 72f
+    const val HEADER_CELL_MAX_WIDTH = 84f
+
+    // Yan yana iki değerin metni birbirine değmesin.
+    const val HEADER_CELL_PADDING = 4f
 
     const val FOOTER_HEIGHT = 16f
     const val FOOTER_TEXT = 12f

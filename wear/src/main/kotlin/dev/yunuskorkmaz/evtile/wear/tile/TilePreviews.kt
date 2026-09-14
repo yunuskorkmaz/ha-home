@@ -13,7 +13,7 @@ import dev.yunuskorkmaz.evtile.shared.tile.TileContent
 
 private fun preview(config: TileConfig) = TilePreviewData { request ->
     TilePreviewHelper.singleTimelineEntryTileBuilder(
-        tileLayout(request.deviceConfiguration, TileContent.from(config, FakeEntityValues.forConfig(config))),
+        tileLayout(request.deviceConfiguration, TileContent.from(config, TilePreviewSamples.values(config))),
     ).build()
 }
 

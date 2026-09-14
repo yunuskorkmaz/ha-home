@@ -14,11 +14,14 @@ data class TileGeometry(
     // Metin satırlarının genişliği; yuvarlak ekranda bulunduğu yükseklikteki kiriş boyu.
     val headerWidth: Float,
     val footerWidth: Float,
+    // Yığının ekran merkezine göre aşağı kayması (dp).
+    val verticalOffset: Float = 0f,
 )
 
 // Header / düğme ızgarası / footer yığınının ekrana sığdığı en iyi yerleşimi seçer.
 // Tercih sırası: önce düğmeler 56dp'den 48dp'ye küçülür, yetmezse footer, sonra
-// header gizlenir (footer tek başına kalmaz). Yığın dikeyde ortalanır. Yuvarlak ekranda her satırın uç
+// header gizlenir (footer tek başına kalmaz). Yığın dikeyde ortalanır; yuvarlak
+// ekranda sığmazsa MAX_VERTICAL_SHIFT'e kadar aşağı kaydırılarak denenir. Yuvarlak ekranda her satırın uç
 // köşeleri (düğmelerde yuvarlatılmış köşe) daireye sığmalıdır.
 object TileGeometryFitter {
 
@@ -32,13 +35,22 @@ object TileGeometryFitter {
             false to false,
         ).distinct()
 
+        val offsets = if (screen.isRound) verticalOffsets() else listOf(0f)
+
         for ((showHeader, showFooter) in sections) {
             for (size in sizes) {
-                tryLayout(screen, headerCount, buttonRows, showHeader, showFooter, size)?.let { return it }
+                for (offset in offsets) {
+                    tryLayout(screen, headerCount, buttonRows, showHeader, showFooter, size, offset)?.let { return it }
+                }
             }
         }
         // Hiçbiri sığmıyor (çok küçük ekran): yalnızca en küçük düğmeler.
         return TileGeometry(Dimens.BUTTON_MIN_SIZE, showHeader = false, showFooter = false, 0f, 0f)
+    }
+
+    private fun verticalOffsets(): List<Float> {
+        val steps = (Dimens.MAX_VERTICAL_SHIFT / Dimens.VERTICAL_SHIFT_STEP).toInt()
+        return (0..steps).map { it * Dimens.VERTICAL_SHIFT_STEP }
     }
 
     private fun buttonSizes(): List<Float> {
@@ -62,6 +74,7 @@ object TileGeometryFitter {
         showHeader: Boolean,
         showFooter: Boolean,
         size: Float,
+        offset: Float,
     ): TileGeometry? {
         val header = Item.Text(
             height = Dimens.HEADER_HEIGHT,
@@ -85,7 +98,7 @@ object TileGeometryFitter {
         }
 
         val totalHeight = stack.sumOf { (item, gap) -> (item.height + gap).toDouble() }.toFloat()
-        var top = -totalHeight / 2
+        var top = -totalHeight / 2 + offset
         var headerWidth = 0f
         var footerWidth = 0f
 
@@ -105,7 +118,7 @@ object TileGeometryFitter {
         }
         if (!screen.isRound && totalHeight > screen.heightDp - 2 * Dimens.EDGE_PADDING) return null
 
-        return TileGeometry(size, showHeader, showFooter, headerWidth, footerWidth)
+        return TileGeometry(size, showHeader, showFooter, headerWidth, footerWidth, offset)
     }
 
     private fun textWidth(screen: ScreenShape, top: Float, bottom: Float): Float? {

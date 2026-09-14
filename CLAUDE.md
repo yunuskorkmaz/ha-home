@@ -184,6 +184,16 @@ adb -s <saat> shell am broadcast \
   --ei header 2 --ei buttons 6 --ez footer true
 ```
 
+Tile ve dokunma zincirini gerçek HA olmadan denemek için host'ta
+`POST /api/template` ve `POST /api/services/...`'e yanıt veren sahte bir
+sunucu açılır ve debug alıcısına `--es internalUrl http://10.0.2.2:<port>
+--es token <sahte-token>` verilir. Gerçek token adb komutuna yazılmaz.
+`adb shell` komutlarını heredoc içinden çalıştırırken `</dev/null` ekle;
+yoksa adb betiğin geri kalanını stdin'den yutar.
+
+Saat log etiketleri: `EvTileRequest` (istek süresi, dokunuş), `EvTileValues`
+(template okuma), `EvTileAction` (servis çağrısı ve kullanılan adres).
+
 Sistem art arda gelen `requestUpdate()` çağrılarını seyreltir; config
 değiştirip hemen ekran görüntüsü alınırsa eski tile görünebilir.
 Aralarda ~20-25 sn bekle.
