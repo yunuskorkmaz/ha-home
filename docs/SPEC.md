@@ -223,7 +223,7 @@ Her adım tek oturumda bitecek büyüklükte.
    imza. Boş `TileService` saatte "Ev" adıyla listelensin, boş bir
    telefon ekranı açılsın.
 2. **`:shared`** — `TileConfig` modeli, JSON serileştirme, HA istemcisi
-   (`GET /api/`, `GET /api/states`, `POST /api/template`,
+   (`GET /api/config`, `GET /api/states`, `POST /api/template`,
    `POST /api/services/...`), iç/dış adres fallback'i, domain→servis
    eşlemesi, Tink'li şifreli depo, token maskeleme. Birim testleriyle.
 3. **Telefon: bağlantı ekranı** — form, test düğmesi (`/api/config`),

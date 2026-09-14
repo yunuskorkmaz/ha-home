@@ -71,7 +71,15 @@ Birden fazla dosyaya yayılan uçtan uca akış:
    → 1.5 sn → önbellek ve optimistik durum silinir → `requestUpdate()`.
 
 Servis seçimi (`ActionType.AUTO`) domain'den türetilir; tablo
-`docs/SPEC.md` §1'de. Yeni domain desteği bu eşlemeye eklenir, UI'ya değil.
+`docs/SPEC.md` §1'de, kodu `ServiceMapping`. Yeni domain desteği bu
+eşlemeye eklenir, UI'ya değil.
+
+`:shared` giriş noktaları: `ConfigJson` (config ↔ JSON, token'sız dışa
+aktarma), `HaClient` (REST + iç/dış fallback, sonuç `HaResult`),
+`AddressPreference` (hatırlanan adres; saatte DataStore'lu uygulaması
+verilmeli), `SecretStore` (Tink ile token). `HaClient` yalnızca
+`Timeout`/`Unreachable`'da diğer adrese düşer; HTTP hata kodu sunucuya
+ulaşıldığı anlamına gelir, fallback yapılmaz.
 
 ## Kritik kısıtlar
 
@@ -129,7 +137,10 @@ token'ı maskeler; dışa aktarılan JSON token içermez. Hiçbir
 ./gradlew :wear:assembleDebug
 ./gradlew :mobile:assembleDebug
 ./gradlew test                      # shared birim testleri
-./gradlew :shared:test --tests "<paket>.<SınıfAdı>"   # tek test sınıfı
+# tek test sınıfı (`test` toplu görevi --tests kabul etmez)
+./gradlew :shared:testDebugUnitTest --tests "dev.yunuskorkmaz.evtile.shared.ha.HaClientTest"
+# Keystore gerektiren testler (SecretStore) cihazda/emülatörde koşar
+ANDROID_SERIAL=emulator-5554 ./gradlew :shared:connectedDebugAndroidTest
 ./gradlew lint                      # Android lint
 
 adb devices                         # saat ve telefon ayrı ayrı
