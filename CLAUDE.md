@@ -1,0 +1,157 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+# Ev Tile
+
+Ayrıntılı ürün tanımı, veri modeli, ekranlar, görev sırası ve kabul
+kriterleri: `docs/SPEC.md`. Bir göreve başlamadan önce ilgili bölümünü
+oku; bu dosya o belgeyi tekrarlamaz, yalnızca kısıtları ve büyük resmi
+özetler.
+
+## Proje nedir
+
+Home Assistant için özel bir Wear OS tile'ı ve onu yöneten bir telefon
+uygulaması. Kullanıcı telefondan HA bağlantısını kurar, entity'leri
+seçer, tile'ın düzenini ayarlar; saat bu yapılandırmayı alır ve tek
+ekranda hem durum gösterir hem dokunmayla aksiyon tetikler.
+
+Hedef cihazlar: Galaxy S25 Ultra (telefon) + Galaxy Watch 7, Wear OS 6 /
+One UI 8 Watch.
+
+## Modüller
+
+```
+:shared   Kotlin, Android kütüphanesi. Yapılandırma veri modeli,
+          JSON serileştirme, HA REST istemcisi, entity→servis eşlemesi.
+          Her iki tarafın da kullandığı tek gerçek kaynağı burasıdır.
+
+:mobile   Telefon uygulaması. Jetpack Compose. Bağlantı kurulumu,
+          entity seçici, düzen editörü. Yapılandırmayı Data Layer ile
+          saate gönderir.
+
+:wear     Saat uygulaması. TileService + ProtoLayout. Compose YOK.
+          Yapılandırmayı dinler, tile'ı ona göre çizer.
+```
+
+`:shared` hiçbir zaman `:mobile` veya `:wear`'a bağımlı olmaz. Bir kod
+iki tarafta da lazımsa `:shared`'a taşı, kopyalama.
+
+`applicationId` (`dev.yunuskorkmaz.evtile`) ve release imzası modüllerde
+değil, kök `build.gradle.kts`'te iki uygulama modülüne birlikte atanır.
+Modül `build.gradle.kts`'lerine `applicationId` veya `signingConfig`
+ekleme. Release anahtar bilgisi `local.properties`'teki
+`release.storeFile/storePassword/keyAlias/keyPassword` anahtarlarından
+okunur. Sürümler `gradle/libs.versions.toml`'da. AGP 9 Kotlin'i kendisi
+uygular; modüllere `kotlin-android` eklenmez.
+
+İki APK'nın eşleştiğini doğrulamak için:
+
+```bash
+$ANDROID_HOME/build-tools/36.0.0/aapt2 dump badging <apk> | grep ^package
+$ANDROID_HOME/build-tools/36.0.0/apksigner verify --print-certs <apk> | grep SHA-256
+```
+
+## Veri akışı
+
+Birden fazla dosyaya yayılan uçtan uca akış:
+
+1. `:mobile` kullanıcıdan bağlantı + düzeni alır, `TileConfig` (`:shared`)
+   üretir, JSON olarak `DataClient.putDataItem` ile `/config` yoluna yazar.
+2. `:wear` `WearableListenerService.onDataChanged` → config DataStore'a,
+   token şifreli depoya → telefona `MessageClient` ile `/config-ack` →
+   `TileService.getUpdater().requestUpdate()`.
+3. Tile isteğinde config'teki entity'lerden Jinja şablonu üretilir,
+   tek `POST /api/template` ile tüm değerler alınır. Önce iç adres
+   (1.2 sn), sonra dış adres (6 sn); başarılı adres hatırlanır. Sonuç
+   60 sn önbelleklenir.
+4. Dokunuş: `Clickable` + `LoadAction` → yeni istekte
+   `currentState.lastClickableId` ile entity bulunur → optimistik durum
+   DataStore'a yazılıp layout döner → `WorkManager` işi: servis çağrısı
+   → 1.5 sn → önbellek ve optimistik durum silinir → `requestUpdate()`.
+
+Servis seçimi (`ActionType.AUTO`) domain'den türetilir; tablo
+`docs/SPEC.md` §1'de. Yeni domain desteği bu eşlemeye eklenir, UI'ya değil.
+
+## Kritik kısıtlar
+
+Bunlar tartışmaya açık değil, atlanırsa proje sessizce bozulur:
+
+- **Her iki modül aynı `applicationId` ve aynı imza anahtarıyla
+  derlenmeli.** Wearable Data Layer aksi halde çalışmaz ve hata da
+  vermez, sadece veri gitmez. Debug imzası ikisinde de aynı olmalı.
+- **`:wear` içinde Compose kullanma.** Tile'lar ProtoLayout ile çizilir.
+  Compose for Wear OS ayrı bir şey ve tile'da işe yaramaz.
+- **`TileService` kısa ömürlüdür.** Kalıcı bağlantı, uzun süren iş,
+  bellekte state yok. Her dokunuş tek atımlık bir istektir. Layout
+  döndükten sonra yapılacak ağ işi `WorkManager`'a verilir; istekler
+  arası durum (önbellek, optimistik durum, hatırlanan adres)
+  DataStore'dadır.
+- **Tile'da serbest çizim yok.** Sadece `Column`, `Row`, `Box`, `Text`,
+  `Image`, `Arc`, `Spacer` ve `protolayout-material` bileşenleri.
+- **Dokunma hedefi minimum 48dp.** Yuvarlak ekranda köşeler kırpılır.
+- **Optimistik güncelleme zorunlu.** Dokunuşta yerel durum hemen
+  çevrilir ve layout hemen döndürülür. Ağ cevabı beklenmez. Bu bir
+  optimizasyon değil, ürünün çalışma şartı.
+
+## Teknoloji
+
+- Kotlin, Gradle Kotlin DSL, minimum SDK 30.
+- HTTP: OkHttp. JSON: kotlinx.serialization.
+- Coroutine ↔ ListenableFuture: `kotlinx-coroutines-guava`.
+- Yerel saklama: DataStore. Token: DataStore + Tink AEAD, anahtar
+  Android Keystore'da. `EncryptedSharedPreferences` deprecated,
+  kullanılmaz.
+- Arka plan işi (saat): WorkManager.
+- Telefon UI: Compose Material 3.
+- Data Layer: `com.google.android.gms:play-services-wearable`.
+
+## Kod tarzı
+
+- Yorum satırlarını Türkçe yaz, kod tanımlayıcılarını İngilizce.
+- Her dosya tek bir sorumluluk. `HomeTileService` sadece tile yaşam
+  döngüsü; layout `TileLayout.kt`'te, HA çağrıları `:shared`'ta.
+- Sihirli sabit yok. Renkler `Theme.kt`, ölçüler `Dimens.kt`.
+- Ağ hataları exception fırlatmaz, `Result` veya null döner. Tile asla
+  çökmemeli; veri yoksa son bilinen değeri veya `--` gösterir.
+
+## Sırlar
+
+Token repoya girmez. `:mobile` kullanıcıdan alır, şifreli depoya
+yazar, Data Layer üzerinden saate gönderir. `Connection.toString()`
+token'ı maskeler; dışa aktarılan JSON token içermez. Hiçbir
+`Config.kt` içinde gömülü token bulunmayacak. `.gitignore`'a
+`local.properties` ve `*.jks` ekli olsun.
+
+## Derleme ve test
+
+```bash
+./gradlew :wear:assembleDebug
+./gradlew :mobile:assembleDebug
+./gradlew test                      # shared birim testleri
+./gradlew :shared:test --tests "<paket>.<SınıfAdı>"   # tek test sınıfı
+./gradlew lint                      # Android lint
+
+adb devices                         # saat ve telefon ayrı ayrı
+adb -s <telefon> install -r mobile/build/outputs/apk/debug/mobile-debug.apk
+adb -s <saat>    install -r wear/build/outputs/apk/debug/wear-debug.apk
+```
+
+Geliştirme sırasında Wear OS emülatörü kullan; emülatör host'un ağını
+kullandığı için evdeki HA'ya doğrudan erişir. Gerçek saate sadece
+düzen ve dokunma hedefi testleri için yükle.
+
+Layout üzerinde çalışırken `androidx.wear.tiles.tooling.preview` ile
+`@Preview` kullan — her değişiklikte cihaza yüklemek iterasyonu
+öldürür.
+
+## Yapma
+
+- Telefon uygulamasını saatin çalışması için zorunlu kılma. Telefon
+  sadece yapılandırma aracı; yapılandırma bir kez gittikten sonra saat
+  kendi başına çalışır.
+- Entity id'lerini koda gömme. Hepsi yapılandırmadan gelir.
+- Lamba özelinde kod yazma. Aksiyon eşlemesi entity'nin domain'inden
+  türetilir, böylece switch/scene/script/cover de bedavaya çalışır.
+- `/api/states` ile tüm entity'leri saatte çekme. Saat sadece kendi
+  yapılandırmasındaki entity'leri, tek template çağrısıyla okur.
