@@ -137,6 +137,18 @@ adb -s <telefon> install -r mobile/build/outputs/apk/debug/mobile-debug.apk
 adb -s <saat>    install -r wear/build/outputs/apk/debug/wear-debug.apk
 ```
 
+Saat emülatörü (Wear OS 6, küçük yuvarlak) ve tile'ı yükleyip göstermek:
+
+```bash
+$ANDROID_HOME/emulator/emulator -avd wear_small_round_api36 &
+adb -s emulator-5554 install -r wear/build/outputs/apk/debug/wear-debug.apk
+adb -s emulator-5554 shell am broadcast -a com.google.android.wearable.app.DEBUG_SURFACE \
+  --es operation add-tile \
+  --ecn component dev.yunuskorkmaz.evtile/dev.yunuskorkmaz.evtile.wear.tile.HomeTileService
+adb -s emulator-5554 shell am broadcast -a com.google.android.wearable.app.DEBUG_SYSUI \
+  --es operation show-tile --ei index 0
+```
+
 Geliştirme sırasında Wear OS emülatörü kullan; emülatör host'un ağını
 kullandığı için evdeki HA'ya doğrudan erişir. Gerçek saate sadece
 düzen ve dokunma hedefi testleri için yükle.
