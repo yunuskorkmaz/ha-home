@@ -1,5 +1,34 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="tr">
     <string name="app_name">Ev Tile</string>
-    <string name="home_placeholder">Kurulum ekranları sonraki adımlarda eklenecek.</string>
+
+    <string name="connection_title">Bağlantı</string>
+    <string name="connection_internal_url">İç adres</string>
+    <string name="connection_internal_url_hint">http://192.168.1.10:8123</string>
+    <string name="connection_external_url">Dış adres</string>
+    <string name="connection_external_url_hint">https://ha.ornek.com</string>
+    <string name="connection_token">Uzun ömürlü erişim token\'ı</string>
+    <string name="connection_token_paste">Yapıştır</string>
+    <string name="connection_token_show">Göster</string>
+    <string name="connection_token_hide">Gizle</string>
+    <string name="connection_test">Bağlantıyı test et</string>
+    <string name="connection_save">Kaydet</string>
+    <string name="connection_saved">Kaydedildi</string>
+    <string name="connection_save_failed">Kaydedilemedi</string>
+
+    <string name="connection_error_invalid_url">Geçerli bir adres değil</string>
+    <string name="connection_error_https_required">Dış adres https:// ile başlamalı</string>
+    <string name="connection_error_no_address">En az bir adres girin</string>
+    <string name="connection_error_token_missing">Token gerekli</string>
+
+    <string name="check_internal">İç adres</string>
+    <string name="check_external">Dış adres</string>
+    <string name="check_running">Deneniyor…</string>
+    <string name="check_skipped">Adres girilmedi</string>
+    <string name="check_success">Home Assistant %1$s · %2$d ms</string>
+    <string name="check_unauthorized">Token geçersiz</string>
+    <string name="check_timeout">Zaman aşımı</string>
+    <string name="check_unreachable">Adrese ulaşılamadı</string>
+    <string name="check_http">Sunucu hatası (HTTP %1$d)</string>
+    <string name="check_invalid_response">Beklenmeyen yanıt; bu bir Home Assistant adresi mi?</string>
 </resources>

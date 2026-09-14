@@ -4,52 +4,33 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import dev.yunuskorkmaz.evtile.mobile.connection.ConnectionScreen
+import dev.yunuskorkmaz.evtile.mobile.connection.ConnectionViewModel
+import dev.yunuskorkmaz.evtile.mobile.connection.HaAddressChecker
 import dev.yunuskorkmaz.evtile.mobile.ui.theme.EvTileTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        val app = application as EvTileApp
         setContent {
             EvTileTheme {
-                HomeScreen()
+                // Diğer ekranlar (entity seçici, düzen editörü) sonraki adımlarda
+                // eklenene kadar tek ekran bağlantı ekranı.
+                ConnectionScreen(
+                    viewModel = viewModel(
+                        factory = viewModelFactory {
+                            initializer {
+                                ConnectionViewModel(app.connectionRepository, HaAddressChecker(app.httpClient))
+                            }
+                        },
+                    ),
+                )
             }
         }
-    }
-}
-
-@Composable
-private fun HomeScreen() {
-    Scaffold { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = stringResource(R.string.home_placeholder),
-                style = MaterialTheme.typography.bodyLarge,
-            )
-        }
-    }
-}
-
-@Preview
-@Composable
-private fun HomeScreenPreview() {
-    EvTileTheme {
-        HomeScreen()
     }
 }

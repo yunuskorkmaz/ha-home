@@ -136,7 +136,7 @@ token'ı maskeler; dışa aktarılan JSON token içermez. Hiçbir
 ```bash
 ./gradlew :wear:assembleDebug
 ./gradlew :mobile:assembleDebug
-./gradlew test                      # shared birim testleri
+./gradlew test                      # shared + mobile birim testleri
 # tek test sınıfı (`test` toplu görevi --tests kabul etmez)
 ./gradlew :shared:testDebugUnitTest --tests "dev.yunuskorkmaz.evtile.shared.ha.HaClientTest"
 # Keystore gerektiren testler (SecretStore) cihazda/emülatörde koşar
@@ -160,6 +160,10 @@ adb -s emulator-5554 shell am broadcast -a com.google.android.wearable.app.DEBUG
   --es operation show-tile --ei index 0
 ```
 
+Telefon emülatörü `phone_api36` (genelde `emulator-5556`). Emülatörden
+host makineye `10.0.2.2` ile erişilir; bağlantı ekranını gerçek HA
+olmadan denemek için host'ta `/api/config`'e yanıt veren bir sunucu
+açıp iç adresi `http://10.0.2.2:<port>` girmek yeterli.
 Geliştirme sırasında Wear OS emülatörü kullan; emülatör host'un ağını
 kullandığı için evdeki HA'ya doğrudan erişir. Gerçek saate sadece
 düzen ve dokunma hedefi testleri için yükle.

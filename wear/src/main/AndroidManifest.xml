@@ -1,11 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <uses-feature android:name="android.hardware.type.watch" />
 
-    <!-- Şifreli depo anahtarı Keystore'da; yedekten dönen veri çözülemez. -->
+    <!-- Şifreli depo anahtarı Keystore'da; yedekten veya cihazdan cihaza
+         aktarımla dönen veri çözülemez. allowBackup yalnızca bulut yedeğini
+         kapatır, API 31+ cihaz aktarımı için dataExtractionRules gerekir.
+         API 30'da allowBackup="false" her ikisini de kapattığı için
+         fullBackupContent gereksiz; lint uyarısı bu yüzden susturuldu. -->
     <application
         android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        tools:ignore="DataExtractionRules"
         android:icon="@drawable/ic_tile"
         android:label="@string/app_name">
 
