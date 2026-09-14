@@ -10,6 +10,9 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.yunuskorkmaz.evtile.mobile.connection.ConnectionScreen
 import dev.yunuskorkmaz.evtile.mobile.connection.ConnectionViewModel
 import dev.yunuskorkmaz.evtile.mobile.connection.HaAddressChecker
+import dev.yunuskorkmaz.evtile.mobile.datalayer.DataLayerConfigSender
+import dev.yunuskorkmaz.evtile.mobile.datalayer.SendToWatchSection
+import dev.yunuskorkmaz.evtile.mobile.datalayer.SendToWatchViewModel
 import dev.yunuskorkmaz.evtile.mobile.ui.theme.EvTileTheme
 
 class MainActivity : ComponentActivity() {
@@ -20,7 +23,8 @@ class MainActivity : ComponentActivity() {
         setContent {
             EvTileTheme {
                 // Diğer ekranlar (entity seçici, düzen editörü) sonraki adımlarda
-                // eklenene kadar tek ekran bağlantı ekranı.
+                // eklenene kadar tek ekran bağlantı ekranı. "Saate gönder" 8. adımda
+                // düzen editörüne taşınacak.
                 ConnectionScreen(
                     viewModel = viewModel(
                         factory = viewModelFactory {
@@ -29,6 +33,20 @@ class MainActivity : ComponentActivity() {
                             }
                         },
                     ),
+                    footer = {
+                        SendToWatchSection(
+                            viewModel = viewModel(
+                                factory = viewModelFactory {
+                                    initializer {
+                                        SendToWatchViewModel(
+                                            app.connectionRepository,
+                                            DataLayerConfigSender(app),
+                                        )
+                                    }
+                                },
+                            ),
+                        )
+                    },
                 )
             }
         }

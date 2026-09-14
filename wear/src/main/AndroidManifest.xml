@@ -21,6 +21,19 @@
             android:name="com.google.android.wearable.standalone"
             android:value="true" />
 
+        <!-- Telefondan gelen yapılandırma. Yol DataLayerProtocol.CONFIG_PATH ile aynı olmalı. -->
+        <service
+            android:name=".datalayer.ConfigListenerService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.DATA_CHANGED" />
+                <data
+                    android:host="*"
+                    android:path="/config"
+                    android:scheme="wear" />
+            </intent-filter>
+        </service>
+
         <service
             android:name=".tile.HomeTileService"
             android:exported="true"

@@ -21,6 +21,13 @@
     <string name="connection_error_no_address">En az bir adres girin</string>
     <string name="connection_error_token_missing">Token gerekli</string>
 
+    <string name="send_to_watch">Saate gönder</string>
+    <string name="send_sending">Gönderiliyor…</string>
+    <string name="send_delivered">Gönderildi, saat onayladı</string>
+    <string name="send_queued">Saat bağlanınca uygulanacak</string>
+    <string name="send_failed">Gönderilemedi; telefonda Wear OS uygulaması kurulu ve saat eşleşmiş mi?</string>
+    <string name="send_no_connection">Önce geçerli bir bağlantı kaydedin</string>
+
     <string name="check_internal">İç adres</string>
     <string name="check_external">Dış adres</string>
     <string name="check_running">Deneniyor…</string>

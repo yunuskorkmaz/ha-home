@@ -47,7 +47,10 @@ import dev.yunuskorkmaz.evtile.shared.ha.HaError
 import kotlinx.coroutines.launch
 
 @Composable
-fun ConnectionScreen(viewModel: ConnectionViewModel) {
+fun ConnectionScreen(
+    viewModel: ConnectionViewModel,
+    footer: @Composable () -> Unit = {},
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val savedMessage = stringResource(R.string.connection_saved)
@@ -70,6 +73,7 @@ fun ConnectionScreen(viewModel: ConnectionViewModel) {
         onTokenVisibilityToggle = viewModel::onTokenVisibilityToggle,
         onCheck = viewModel::onCheck,
         onSave = viewModel::onSave,
+        footer = footer,
     )
 }
 
@@ -84,6 +88,7 @@ private fun ConnectionContent(
     onTokenVisibilityToggle: () -> Unit,
     onCheck: () -> Unit,
     onSave: () -> Unit,
+    footer: @Composable () -> Unit,
 ) {
     Scaffold(
         topBar = { TopAppBar(title = { Text(stringResource(R.string.connection_title)) }) },
@@ -149,6 +154,10 @@ private fun ConnectionContent(
             ) {
                 Text(stringResource(R.string.connection_save))
             }
+
+            Spacer(Modifier.height(Dimens.sectionSpacing))
+
+            footer()
         }
     }
 }
@@ -295,6 +304,7 @@ private fun ConnectionContentPreview() {
             onTokenVisibilityToggle = {},
             onCheck = {},
             onSave = {},
+            footer = {},
         )
     }
 }

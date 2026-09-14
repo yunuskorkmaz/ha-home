@@ -160,6 +160,19 @@ adb -s emulator-5554 shell am broadcast -a com.google.android.wearable.app.DEBUG
   --es operation show-tile --ei index 0
 ```
 
+Data Layer yolları ve anahtarları `:shared`'daki `DataLayerProtocol`'da;
+manifestteki `ConfigListenerService` intent-filter yolu da onunla aynı
+olmalı. Köprüyü izlemek için:
+
+```bash
+adb -s <telefon> logcat -s EvTileSend   # gönderim hatası
+adb -s <saat>    logcat -s EvTileConfig # alındı/kaydedildi/onay
+```
+
+Emülatörler Data Layer'ı test edemez: `phone_api36` Play Store'suz
+imaj, Wear OS uygulaması yok (`API_UNAVAILABLE`). Köprü gerçek
+cihazlarda denenir.
+
 Telefon emülatörü `phone_api36` (genelde `emulator-5556`). Emülatörden
 host makineye `10.0.2.2` ile erişilir; bağlantı ekranını gerçek HA
 olmadan denemek için host'ta `/api/config`'e yanıt veren bir sunucu
