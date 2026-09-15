@@ -3,13 +3,13 @@ package dev.yunuskorkmaz.evtile.mobile.entities
 import dev.yunuskorkmaz.evtile.shared.ha.EntityState
 import dev.yunuskorkmaz.evtile.shared.ha.ServiceMapping
 
-// Seçilen entity'nin düzende gideceği yer.
-enum class EntitySlot { HEADER, BUTTON, FOOTER }
+// Seçilen entity'nin gideceği öğe tipi; seçicideki sıralamayı belirler.
+enum class EntitySlot { VALUE, BUTTON, TEXT }
 
 data class EntityGroup(val domain: String, val entities: List<EntityState>)
 
 // Entity seçicideki arama ve sıralama. Slot tipine uygun entity'ler gizlenmez,
-// öne alınır: header'da sayısal sensörler, düğmede aksiyon alabilen domain'ler.
+// öne alınır: değerde sayısal sensörler, düğmede aksiyon alabilen domain'ler.
 object EntitySearch {
 
     private val buttonDomainOrder = listOf(
@@ -34,15 +34,15 @@ object EntitySearch {
         entity.friendlyName?.trim()?.takeIf { it.isNotEmpty() } ?: entity.objectId
 
     private fun domainRank(domain: String, slot: EntitySlot): Int = when (slot) {
-        EntitySlot.HEADER -> if (domain == "sensor") 0 else 1
+        EntitySlot.VALUE -> if (domain == "sensor") 0 else 1
         EntitySlot.BUTTON -> buttonDomainOrder.indexOf(domain).takeIf { it >= 0 }
             ?: if (ServiceMapping.supportedActions("$domain.x").isNotEmpty()) buttonDomainOrder.size else Int.MAX_VALUE
-        EntitySlot.FOOTER -> 0
+        EntitySlot.TEXT -> 0
     }
 
     private fun sortWithinGroup(entities: List<EntityState>, slot: EntitySlot): List<EntityState> {
         val byName = compareBy<EntityState> { normalize(displayName(it)) }
-        val comparator = if (slot == EntitySlot.HEADER) {
+        val comparator = if (slot == EntitySlot.VALUE) {
             compareBy<EntityState> { if (isNumeric(it)) 0 else 1 }.then(byName)
         } else {
             byName

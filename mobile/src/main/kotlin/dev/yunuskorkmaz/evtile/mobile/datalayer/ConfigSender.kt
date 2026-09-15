@@ -1,6 +1,6 @@
 package dev.yunuskorkmaz.evtile.mobile.datalayer
 
-import dev.yunuskorkmaz.evtile.shared.config.TileConfig
+import dev.yunuskorkmaz.evtile.shared.config.AppConfig
 
 enum class SendResult {
     // Saat config'i kaydetti ve onay gönderdi.
@@ -15,5 +15,5 @@ enum class SendResult {
 }
 
 fun interface ConfigSender {
-    suspend fun send(config: TileConfig): SendResult
+    suspend fun send(config: AppConfig): SendResult
 }

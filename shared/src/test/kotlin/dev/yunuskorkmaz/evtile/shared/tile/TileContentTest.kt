@@ -2,13 +2,14 @@ package dev.yunuskorkmaz.evtile.shared.tile
 
 import dev.yunuskorkmaz.evtile.shared.config.ActionType
 import dev.yunuskorkmaz.evtile.shared.config.ButtonItem
-import dev.yunuskorkmaz.evtile.shared.config.Connection
-import dev.yunuskorkmaz.evtile.shared.config.FooterItem
-import dev.yunuskorkmaz.evtile.shared.config.FooterMode
-import dev.yunuskorkmaz.evtile.shared.config.HeaderItem
+import dev.yunuskorkmaz.evtile.shared.config.ButtonRow
+import dev.yunuskorkmaz.evtile.shared.config.TextMode
+import dev.yunuskorkmaz.evtile.shared.config.TextRow
 import dev.yunuskorkmaz.evtile.shared.config.TileConfig
+import dev.yunuskorkmaz.evtile.shared.config.UnitStyle
+import dev.yunuskorkmaz.evtile.shared.config.ValueItem
+import dev.yunuskorkmaz.evtile.shared.config.ValueRow
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -25,119 +26,134 @@ class TileContentTest {
         now = { ZonedDateTime.of(2026, 9, 15, 12, 0, 0, 0, zone) },
     )
 
-    private fun config(buttons: Int = 0) = TileConfig(
-        connection = Connection("", "https://ha.example.com", ""),
-        header = listOf(
-            HeaderItem("sensor.temp", "Salon", decimals = 1),
-            HeaderItem("sensor.humidity", "Nem", decimals = 0, showUnit = false),
-            HeaderItem("sensor.extra", "Fazla"),
-        ),
-        buttons = (0 until buttons).map { ButtonItem("light.l$it", "L$it") },
-        footer = FooterItem("binary_sensor.door", FooterMode.LAST_CHANGED, "Kapı "),
+    private val values = mapOf(
+        "sensor.temp" to EntityValue("21.46", "°C"),
+        "sensor.humidity" to EntityValue("48.7", "%"),
+        "sensor.power" to EntityValue("120.4", "W"),
+        "light.kitchen" to EntityValue("on"),
+        "cover.garage" to EntityValue("opening"),
+        "binary_sensor.door" to EntityValue("off", lastChanged = "2026-09-15T07:05:00+00:00"),
     )
 
+    private fun content(vararg rows: dev.yunuskorkmaz.evtile.shared.config.TileRow, overrides: Map<String, Boolean> = emptyMap()) =
+        TileContent.from(TileConfig(rows = rows.toList()), values, overrides, formatter)
+
     @Test
-    fun `header values are formatted with locale, decimals and unit`() {
-        val content = TileContent.from(
-            config(),
-            mapOf(
-                "sensor.temp" to EntityValue("21.46", "°C"),
-                "sensor.humidity" to EntityValue("48.7", "%"),
+    fun `value row formats each value with its unit style`() {
+        val row = content(
+            ValueRow(
+                "Salon",
+                listOf(
+                    ValueItem("sensor.temp", 1, UnitStyle.SHORT),
+                    ValueItem("sensor.humidity", 0, UnitStyle.SHORT),
+                    ValueItem("sensor.power", 0, UnitStyle.FULL),
+                ),
             ),
-            formatter = formatter,
-        )
+        ).rows.single()
 
-        assertEquals(listOf(HeaderCell("Salon", "21,5 °C"), HeaderCell("Nem", "49")), content.header)
+        assertEquals(RowContent.Values(0, "Salon", listOf("21,5°", "49%", "120 W")), row)
     }
 
     @Test
-    fun `missing and unavailable values show dashes`() {
-        assertEquals("--", formatter.headerValue(null, 1, true))
-        assertEquals("--", formatter.headerValue(EntityValue("unavailable"), 1, true))
-        assertEquals("--", formatter.lastChanged(EntityValue("on", lastChanged = "not a date")))
-    }
-
-    @Test
-    fun `non numeric header state is shown as is`() {
-        assertEquals("home", formatter.headerValue(EntityValue("home"), 1, true))
+    fun `unit styles`() {
+        val temp = EntityValue("21.46", "°C")
+        assertEquals("21,5 °C", formatter.value(temp, 1, UnitStyle.FULL))
+        assertEquals("21,5°", formatter.value(temp, 1, UnitStyle.SHORT))
+        assertEquals("21,5", formatter.value(temp, 1, UnitStyle.NONE))
+        assertEquals("120 W", formatter.value(EntityValue("120", "W"), 0, UnitStyle.SHORT))
+        assertEquals("home", formatter.value(EntityValue("home"), 1, UnitStyle.SHORT))
+        assertEquals("--", formatter.value(EntityValue("unavailable", "°C"), 1, UnitStyle.SHORT))
+        assertEquals("--", formatter.value(null, 1, UnitStyle.SHORT))
     }
 
     @Test
     fun `last changed is shown in local time`() {
-        // 07:05 UTC = 10:05 İstanbul
         assertEquals("10:05", formatter.lastChanged(EntityValue("on", lastChanged = "2026-09-15T07:05:00+00:00")))
         assertEquals("14.09 23:30", formatter.lastChanged(EntityValue("on", lastChanged = "2026-09-14T20:30:00+00:00")))
+        assertEquals("--", formatter.lastChanged(EntityValue("on", lastChanged = "not a date")))
     }
 
     @Test
-    fun `footer combines prefix and value`() {
-        val content = TileContent.from(
-            config(),
-            mapOf("binary_sensor.door" to EntityValue("off", lastChanged = "2026-09-15T07:05:00+00:00")),
-            formatter = formatter,
+    fun `text row combines prefix and value`() {
+        assertEquals(
+            RowContent.Text(0, "Kapı 10:05"),
+            content(TextRow("binary_sensor.door", TextMode.LAST_CHANGED, "Kapı ")).rows.single(),
         )
-        assertEquals("Kapı 10:05", content.footer)
+        assertEquals(RowContent.Text(0, "off"), content(TextRow("binary_sensor.door", TextMode.STATE)).rows.single())
     }
 
     @Test
-    fun `header and buttons are capped`() {
-        val content = TileContent.from(config(buttons = 8), emptyMap(), formatter = formatter)
-        assertEquals(2, content.header.size)
-        assertEquals(6, content.buttons.size)
+    fun `empty placeholders and empty rows are skipped but keep source row index`() {
+        val result = content(
+            ValueRow("Boş", listOf(ValueItem(""))),
+            ButtonRow(listOf(ButtonItem(""), ButtonItem("light.kitchen", "Mutfak"))),
+            TextRow(""),
+        )
+
+        val buttons = result.rows.single() as RowContent.Buttons
+        assertEquals(1, buttons.sourceRow)
+        assertEquals("row:1:1", buttons.buttons.single().clickableId)
     }
 
     @Test
-    fun `button rows follow the grid rule`() {
-        assertEquals(emptyList<Int>(), TileContent.rowsFor(0))
-        assertEquals(listOf(1), TileContent.rowsFor(1))
-        assertEquals(listOf(3), TileContent.rowsFor(3))
-        assertEquals(listOf(2, 2), TileContent.rowsFor(4))
-        assertEquals(listOf(3, 2), TileContent.rowsFor(5))
-        assertEquals(listOf(3, 3), TileContent.rowsFor(6))
+    fun `buttons carry active and actionable flags and honour overrides`() {
+        val result = content(
+            ButtonRow(
+                listOf(
+                    ButtonItem("light.kitchen", "Mutfak"),
+                    ButtonItem("cover.garage", "Garaj"),
+                    ButtonItem("sensor.temp", "Isı", ActionType.AUTO),
+                ),
+            ),
+            overrides = mapOf("light.kitchen" to false),
+        ).rows.single() as RowContent.Buttons
+
+        assertEquals(listOf(false, true, false), result.buttons.map { it.active })
+        assertEquals(listOf(true, true, false), result.buttons.map { it.actionable })
     }
 
     @Test
-    fun `buttons carry active and actionable flags`() {
-        val cfg = config().copy(
-            buttons = listOf(
-                ButtonItem("light.kitchen", "Mutfak"),
-                ButtonItem("cover.garage", "Garaj"),
-                ButtonItem("scene.movie", "Film"),
-                ButtonItem("sensor.temp", "Isı"),
-                ButtonItem("light.hall", "Hol", ActionType.PRESS),
+    fun `big value and title rows`() {
+        val result = content(
+            dev.yunuskorkmaz.evtile.shared.config.TitleRow("  Salon "),
+            dev.yunuskorkmaz.evtile.shared.config.BigValueRow("Dışarısı", ValueItem("sensor.temp", 1, UnitStyle.SHORT)),
+            dev.yunuskorkmaz.evtile.shared.config.TitleRow(""),
+        )
+        assertEquals(listOf(RowContent.Title(0, "Salon"), RowContent.BigValue(1, "Dışarısı", "21,5°")), result.rows)
+    }
+
+    @Test
+    fun `placeholders are drawn in editor preview`() {
+        val tile = TileConfig(
+            rows = listOf(
+                ValueRow("Salon", listOf(ValueItem(""), ValueItem("sensor.temp", 1, UnitStyle.SHORT))),
+                ButtonRow(listOf(ButtonItem(""))),
+                dev.yunuskorkmaz.evtile.shared.config.TitleRow(""),
+                TextRow("", prefix = "Kapı "),
             ),
         )
-        val content = TileContent.from(
-            cfg,
-            mapOf(
-                "light.kitchen" to EntityValue("on"),
-                "cover.garage" to EntityValue("opening"),
-                "scene.movie" to EntityValue("2026-09-15T07:05:00+00:00"),
-            ),
-            formatter = formatter,
-        )
+        val result = TileContent.from(tile, values, formatter = formatter, placeholder = "?")
 
-        assertEquals(listOf(true, true, false, false, false), content.buttons.map { it.active })
-        assertEquals(listOf(true, true, true, false, false), content.buttons.map { it.actionable })
+        assertEquals(RowContent.Values(0, "Salon", listOf("?", "21,5°")), result.rows[0])
+        assertEquals("?", (result.rows[1] as RowContent.Buttons).buttons.single().label)
+        assertEquals(RowContent.Title(2, "?"), result.rows[2])
+        assertEquals(RowContent.Text(3, "Kapı ?"), result.rows[3])
+        // Saatte (placeholder yok) yalnızca dolu değer kalır
+        assertEquals(1, TileContent.from(tile, values, formatter = formatter).rows.size)
     }
 
     @Test
-    fun `active override wins over reported state`() {
-        val cfg = config().copy(buttons = listOf(ButtonItem("light.kitchen", "Mutfak"), ButtonItem("light.hall", "Hol")))
-        val content = TileContent.from(
-            cfg,
-            mapOf("light.kitchen" to EntityValue("on"), "light.hall" to EntityValue("on")),
-            activeOverrides = mapOf("light.kitchen" to false),
-            formatter = formatter,
-        )
-        assertEquals(listOf(false, true), content.buttons.map { it.active })
+    fun `row items are capped at three`() {
+        val row = content(ValueRow("", (1..5).map { ValueItem("sensor.temp") })).rows.single() as RowContent.Values
+        assertEquals(3, row.values.size)
     }
 
     @Test
     fun `clickable ids round trip`() {
-        assertEquals(4, TileContent.buttonIndexOf(TileContent.buttonClickableId(4)))
-        assertNull(TileContent.buttonIndexOf("header:1"))
-        assertNull(TileContent.buttonIndexOf("button:x"))
+        assertEquals(2 to 1, TileContent.buttonPositionOf(TileContent.buttonClickableId(2, 1)))
+        assertNull(TileContent.buttonPositionOf("button:1"))
+        assertNull(TileContent.buttonPositionOf("row:x:1"))
+        assertNull(TileContent.buttonPositionOf("row:1"))
     }
 
     @Test
@@ -145,8 +161,7 @@ class TileContentTest {
         assertEquals(0xFF854F0B.toInt(), ColorHex.parse("#854F0B"))
         assertEquals(0x80112233.toInt(), ColorHex.parse("#80112233"))
         assertNull(ColorHex.parse("#12345"))
-        assertNull(ColorHex.parse("brown"))
-        assertTrue(TileContent.from(config().copy(accentColor = "x"), emptyMap(), formatter = formatter).accentColor == null)
-        assertFalse(TileContent.from(config(), emptyMap(), formatter = formatter).accentColor == null)
+        assertNull(TileContent.from(TileConfig(accentColor = "x"), values).accentColor)
+        assertTrue(TileContent.from(TileConfig(), values).isEmpty)
     }
 }

@@ -1,7 +1,6 @@
 package dev.yunuskorkmaz.evtile.wear.datalayer
 
 import android.util.Log
-import androidx.wear.tiles.TileService
 import com.google.android.gms.wearable.DataEvent
 import com.google.android.gms.wearable.DataEventBuffer
 import com.google.android.gms.wearable.DataMapItem
@@ -11,7 +10,7 @@ import dev.yunuskorkmaz.evtile.shared.config.ConfigJson
 import dev.yunuskorkmaz.evtile.shared.datalayer.DataLayerProtocol
 import dev.yunuskorkmaz.evtile.wear.config.ConfigRepository
 import dev.yunuskorkmaz.evtile.wear.state.TileStateStore
-import dev.yunuskorkmaz.evtile.wear.tile.HomeTileService
+import dev.yunuskorkmaz.evtile.wear.tile.TileUpdates
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeoutOrNull
@@ -58,7 +57,7 @@ class ConfigListenerService : WearableListenerService() {
         Log.i(
             TAG,
             "Config alındı ve kaydedildi: sentAt=${received.sentAt}, " +
-                "header=${config.header.size}, buttons=${config.buttons.size}",
+                "tile=${config.tiles.size}, satır=${config.tiles.map { it.rows.size }}",
         )
 
         if (received.sourceNodeId.isNotEmpty()) {
@@ -76,7 +75,7 @@ class ConfigListenerService : WearableListenerService() {
             }
         }
 
-        TileService.getUpdater(this).requestUpdate(HomeTileService::class.java)
+        TileUpdates.requestAll(this)
     }
 
     private data class ReceivedConfig(val sourceNodeId: String, val json: String, val sentAt: Long)

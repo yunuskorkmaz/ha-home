@@ -8,27 +8,22 @@ import androidx.wear.tooling.preview.devices.WearDevices
 import dev.yunuskorkmaz.evtile.shared.config.TileConfig
 import dev.yunuskorkmaz.evtile.shared.tile.TileContent
 
-// Android Studio'da tile önizlemeleri. Her ekran boyutunda en kalabalık ve
-// en sade düzen; yerleşim hesabının küçülttüğü/gizlediği durumlar burada görünür.
+// Android Studio'da tile önizlemeleri; yerleşim hesabının küçük ekranda
+// satır gizlediği durumlar burada görünür.
 
-private fun preview(config: TileConfig) = TilePreviewData { request ->
+private fun preview(tile: TileConfig) = TilePreviewData { request ->
     TilePreviewHelper.singleTimelineEntryTileBuilder(
-        tileLayout(request.deviceConfiguration, TileContent.from(config, TilePreviewSamples.values(config))),
+        tileLayout(request.deviceConfiguration, TileContent.from(tile, TilePreviewSamples.values(tile))),
     ).build()
 }
 
-@Preview(device = WearDevices.SMALL_ROUND, name = "Tam: header + 6 düğme + footer (küçük)")
-@Preview(device = WearDevices.LARGE_ROUND, name = "Tam: header + 6 düğme + footer (büyük)")
-@Preview(device = WearDevices.SQUARE, name = "Tam: header + 6 düğme + footer (kare)")
-internal fun fullTilePreview(context: Context) = preview(TilePreviewSamples.config())
+@Preview(device = WearDevices.SMALL_ROUND, name = "İklim + düğmeler (küçük)")
+@Preview(device = WearDevices.LARGE_ROUND, name = "İklim + düğmeler (büyük)")
+internal fun climatePreview(context: Context) = preview(TilePreviewSamples.climateAndButtons)
 
-@Preview(device = WearDevices.SMALL_ROUND, name = "4 düğme (küçük)")
-@Preview(device = WearDevices.LARGE_ROUND, name = "4 düğme (büyük)")
-internal fun fourButtonsPreview(context: Context) = preview(TilePreviewSamples.config(buttons = 4))
+@Preview(device = WearDevices.SMALL_ROUND, name = "Işıklar (küçük)")
+@Preview(device = WearDevices.LARGE_ROUND, name = "Işıklar (büyük)")
+internal fun lightsPreview(context: Context) = preview(TilePreviewSamples.lights)
 
-@Preview(device = WearDevices.SMALL_ROUND, name = "3 düğme, tek header (küçük)")
-@Preview(device = WearDevices.LARGE_ROUND, name = "3 düğme, tek header (büyük)")
-internal fun threeButtonsPreview(context: Context) = preview(TilePreviewSamples.config(header = 1, buttons = 3))
-
-@Preview(device = WearDevices.LARGE_ROUND, name = "Düğmesiz")
-internal fun headerOnlyPreview(context: Context) = preview(TilePreviewSamples.config(buttons = 0))
+@Preview(device = WearDevices.LARGE_ROUND, name = "Dışarısı")
+internal fun outdoorPreview(context: Context) = preview(TilePreviewSamples.outdoor)

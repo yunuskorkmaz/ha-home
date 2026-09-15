@@ -4,26 +4,27 @@ import android.content.Context
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import dev.yunuskorkmaz.evtile.shared.config.AppConfig
 import dev.yunuskorkmaz.evtile.shared.config.ConfigJson
 import dev.yunuskorkmaz.evtile.shared.config.Connection
-import dev.yunuskorkmaz.evtile.shared.config.TileConfig
 import kotlinx.coroutines.flow.first
 import java.io.IOException
 
 interface LayoutStore {
-    suspend fun load(): TileConfig
-    suspend fun save(layout: TileConfig)
+    suspend fun load(): AppConfig
+    suspend fun save(layout: AppConfig)
 }
 
 private val Context.layoutDataStore by preferencesDataStore(name = "layout")
 
-// Telefonda düzenlenen düzen. Bağlantı burada tutulmaz (ConnectionRepository);
+// Telefonda düzenlenen tile düzenleri. Bağlantı burada tutulmaz (ConnectionRepository);
 // saklanan config'in connection alanı hep boştur, gönderirken birleştirilir.
+// v1 kayıtları ConfigJson okurken v2'ye çevrilir.
 class LayoutRepository(context: Context) : LayoutStore {
 
     private val appContext = context.applicationContext
 
-    override suspend fun load(): TileConfig {
+    override suspend fun load(): AppConfig {
         val json = try {
             appContext.layoutDataStore.data.first()[LAYOUT_JSON]
         } catch (_: IOException) {
@@ -32,7 +33,7 @@ class LayoutRepository(context: Context) : LayoutStore {
         return json?.let { ConfigJson.decode(it) }?.copy(connection = EMPTY_CONNECTION) ?: emptyLayout()
     }
 
-    override suspend fun save(layout: TileConfig) {
+    override suspend fun save(layout: AppConfig) {
         try {
             appContext.layoutDataStore.edit {
                 it[LAYOUT_JSON] = ConfigJson.encode(layout.copy(connection = EMPTY_CONNECTION))
@@ -46,6 +47,6 @@ class LayoutRepository(context: Context) : LayoutStore {
         private val LAYOUT_JSON = stringPreferencesKey("layout_json")
         val EMPTY_CONNECTION = Connection("", "", "")
 
-        fun emptyLayout() = TileConfig(connection = EMPTY_CONNECTION)
+        fun emptyLayout() = AppConfig(connection = EMPTY_CONNECTION)
     }
 }

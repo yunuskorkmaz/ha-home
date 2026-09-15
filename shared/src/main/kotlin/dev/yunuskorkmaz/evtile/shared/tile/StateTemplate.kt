@@ -1,6 +1,7 @@
 package dev.yunuskorkmaz.evtile.shared.tile
 
 import dev.yunuskorkmaz.evtile.shared.config.TileConfig
+import dev.yunuskorkmaz.evtile.shared.config.entityIds
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
@@ -17,10 +18,8 @@ object StateTemplate {
     // tırnak veya Jinja sözdizimi taşıyan bir id şablonu bozamaz.
     private val ENTITY_ID = Regex("^[a-z0-9_]+\\.[a-z0-9_]+$")
 
-    fun entityIds(config: TileConfig): List<String> =
-        (config.header.map { it.entityId } + config.buttons.map { it.entityId } + listOfNotNull(config.footer?.entityId))
-            .filter { ENTITY_ID.matches(it) }
-            .distinct()
+    fun entityIds(tile: TileConfig): List<String> =
+        tile.entityIds.filter { ENTITY_ID.matches(it) }
 
     // Çıktı: {"<id>": {"s": durum, "u": birim|null, "c": last_changed|null}, ...}
     // last_changed UTC ISO olarak gelir; yerel saate çevirme ValueFormatter'da.

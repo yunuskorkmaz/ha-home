@@ -1,33 +1,101 @@
 package dev.yunuskorkmaz.evtile.shared.config
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-// Telefon ile saat arasında taşınan tek yapılandırma. Alan adları JSON
-// şemasıdır; yeniden adlandırma eski config'leri okunamaz yapar.
+// Telefon ile saat arasında taşınan yapılandırma (düzen v2, SPEC §7). Alan ve
+// "type" adları JSON şemasıdır; yeniden adlandırma kayıtlı config'leri bozar.
 @Serializable
-data class TileConfig(
-    val version: Int = 1,
+data class AppConfig(
+    val version: Int = CURRENT_VERSION,
     val connection: Connection,
-    val header: List<HeaderItem> = emptyList(),
-    val buttons: List<ButtonItem> = emptyList(),
-    val footer: FooterItem? = null,
-    val accentColor: String = "#854F0B",
+    val tiles: List<TileConfig> = listOf(TileConfig()),
     val refreshMinutes: Int = 15,
 ) {
     // Dışa aktarma ve saatteki DataStore kopyası token taşımaz.
-    fun withoutToken(): TileConfig = copy(connection = connection.copy(token = ""))
+    fun withoutToken(): AppConfig = copy(connection = connection.copy(token = ""))
+
+    fun tile(index: Int): TileConfig? = tiles.getOrNull(index)
 
     companion object {
-        const val MAX_HEADER_ITEMS = 2
-        const val MAX_BUTTONS = 6
+        const val CURRENT_VERSION = 2
+        const val MAX_TILES = 3
+    }
+}
+
+// Tek bir tile'ın düzeni: üstten alta satırlar.
+@Serializable
+data class TileConfig(
+    val rows: List<TileRow> = emptyList(),
+    val accentColor: String = DEFAULT_ACCENT,
+) {
+    companion object {
+        const val DEFAULT_ACCENT = "#854F0B"
+
+        // Değer ve düğme satırında en fazla öğe.
+        const val MAX_ROW_ITEMS = 3
 
         // Saatte (226dp, 10-11sp) ölçülen sığma sınırları; aşan etiket "…" ile kesilir
         // ya da kelime ortasından bölünür. Düğme etiketi en fazla iki satırdır.
         const val LABEL_MAX_WORD_LENGTH = 9
         const val BUTTON_LABEL_MAX_LENGTH = 16
-        const val HEADER_LABEL_MAX_LENGTH = 9
+        const val ROW_LABEL_MAX_LENGTH = 9
     }
 }
+
+@Serializable
+sealed interface TileRow
+
+// Tek etiket altında 1-3 değer: "Salon 25.4° 36%". Etiket boşsa değerler ortalanır.
+@Serializable
+@SerialName("values")
+data class ValueRow(
+    val label: String = "",
+    val values: List<ValueItem> = emptyList(),
+) : TileRow
+
+@Serializable
+data class ValueItem(
+    // Boş: şablondan gelen, henüz seçilmemiş yer; saatte çizilmez.
+    val entityId: String = "",
+    val decimals: Int = 1,
+    val unit: UnitStyle = UnitStyle.SHORT,
+)
+
+// FULL "25.4 °C", SHORT "25.4°", NONE "25.4"
+enum class UnitStyle { FULL, SHORT, NONE }
+
+// Tek büyük değer, altında küçük etiket: "21.5°" / "Dışarısı".
+@Serializable
+@SerialName("big_value")
+data class BigValueRow(
+    val label: String = "",
+    val value: ValueItem = ValueItem(),
+) : TileRow
+
+// Sabit başlık metni: "Salon", "Işıklar".
+@Serializable
+@SerialName("title")
+data class TitleRow(val text: String = "") : TileRow
+
+@Serializable
+@SerialName("buttons")
+data class ButtonRow(val buttons: List<ButtonItem> = emptyList()) : TileRow
+
+@Serializable
+data class ButtonItem(
+    val entityId: String = "",
+    val label: String = "",
+    val action: ActionType = ActionType.AUTO,
+)
+
+@Serializable
+@SerialName("text")
+data class TextRow(
+    val entityId: String = "",
+    val mode: TextMode = TextMode.LAST_CHANGED,
+    val prefix: String = "",
+) : TileRow
 
 @Serializable
 data class Connection(
@@ -41,28 +109,19 @@ data class Connection(
         "Connection(internalUrl=$internalUrl, externalUrl=$externalUrl, token=${if (token.isEmpty()) "" else "***"})"
 }
 
-@Serializable
-data class HeaderItem(
-    val entityId: String,
-    val label: String,
-    val decimals: Int = 1,
-    val showUnit: Boolean = true,
-)
-
-@Serializable
-data class ButtonItem(
-    val entityId: String,
-    val label: String,
-    val action: ActionType = ActionType.AUTO,
-)
-
-@Serializable
-data class FooterItem(
-    val entityId: String,
-    val mode: FooterMode,
-    val prefix: String = "",
-)
-
 enum class ActionType { AUTO, TOGGLE, TURN_ON, TURN_OFF, PRESS }
 
-enum class FooterMode { LAST_CHANGED, STATE }
+enum class TextMode { LAST_CHANGED, STATE }
+
+// Satırdaki doldurulmuş entity id'leri (boş yerler hariç).
+val TileRow.entityIds: List<String>
+    get() = when (this) {
+        is ValueRow -> values.map { it.entityId }
+        is BigValueRow -> listOf(value.entityId)
+        is ButtonRow -> buttons.map { it.entityId }
+        is TextRow -> listOf(entityId)
+        is TitleRow -> emptyList()
+    }.filter { it.isNotEmpty() }
+
+val TileConfig.entityIds: List<String>
+    get() = rows.flatMap { it.entityIds }.distinct()

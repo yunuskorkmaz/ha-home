@@ -5,7 +5,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dev.yunuskorkmaz.evtile.shared.config.ConfigJson
-import dev.yunuskorkmaz.evtile.shared.config.TileConfig
+import dev.yunuskorkmaz.evtile.shared.config.AppConfig
 import dev.yunuskorkmaz.evtile.shared.secure.SecretStore
 import kotlinx.coroutines.flow.first
 import java.io.IOException
@@ -20,7 +20,7 @@ class ConfigRepository(context: Context) {
     private val secretStore = SecretStore(appContext)
 
     // Çizim token'a ihtiyaç duymaz; includeToken=false Keystore erişimini atlar.
-    suspend fun load(includeToken: Boolean = true): TileConfig? {
+    suspend fun load(includeToken: Boolean = true): AppConfig? {
         val json = try {
             appContext.configDataStore.data.first()[CONFIG_JSON]
         } catch (_: IOException) {
@@ -32,7 +32,7 @@ class ConfigRepository(context: Context) {
         return config.copy(connection = config.connection.copy(token = token))
     }
 
-    suspend fun save(config: TileConfig): Boolean {
+    suspend fun save(config: AppConfig): Boolean {
         if (!secretStore.writeToken(config.connection.token)) return false
         return try {
             appContext.configDataStore.edit {

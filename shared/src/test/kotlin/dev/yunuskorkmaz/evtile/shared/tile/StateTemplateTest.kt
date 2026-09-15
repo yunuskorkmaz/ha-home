@@ -1,11 +1,12 @@
 package dev.yunuskorkmaz.evtile.shared.tile
 
 import dev.yunuskorkmaz.evtile.shared.config.ButtonItem
-import dev.yunuskorkmaz.evtile.shared.config.Connection
-import dev.yunuskorkmaz.evtile.shared.config.FooterItem
-import dev.yunuskorkmaz.evtile.shared.config.FooterMode
-import dev.yunuskorkmaz.evtile.shared.config.HeaderItem
+import dev.yunuskorkmaz.evtile.shared.config.ButtonRow
+import dev.yunuskorkmaz.evtile.shared.config.TextMode
+import dev.yunuskorkmaz.evtile.shared.config.TextRow
 import dev.yunuskorkmaz.evtile.shared.config.TileConfig
+import dev.yunuskorkmaz.evtile.shared.config.ValueItem
+import dev.yunuskorkmaz.evtile.shared.config.ValueRow
 import dev.yunuskorkmaz.evtile.shared.ha.ServiceCall
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -15,22 +16,25 @@ import org.junit.Test
 
 class StateTemplateTest {
 
-    private val config = TileConfig(
-        connection = Connection("", "https://ha.example.com", ""),
-        header = listOf(HeaderItem("sensor.temp", "Isı")),
-        buttons = listOf(
-            ButtonItem("light.kitchen", "Mutfak"),
-            ButtonItem("sensor.temp", "Tekrar"),
-            ButtonItem("light.x\" }}{{ bad", "Kötü"),
+    private val tile = TileConfig(
+        rows = listOf(
+            ValueRow("Isı", listOf(ValueItem("sensor.temp"))),
+            ButtonRow(
+                listOf(
+                    ButtonItem("light.kitchen", "Mutfak"),
+                    ButtonItem("sensor.temp", "Tekrar"),
+                    ButtonItem("light.x\" }}{{ bad", "Kötü"),
+                ),
+            ),
+            TextRow("binary_sensor.front_door", TextMode.LAST_CHANGED),
         ),
-        footer = FooterItem("binary_sensor.front_door", FooterMode.LAST_CHANGED),
     )
 
     @Test
     fun `entity ids are deduplicated and validated`() {
         assertEquals(
             listOf("sensor.temp", "light.kitchen", "binary_sensor.front_door"),
-            StateTemplate.entityIds(config),
+            StateTemplate.entityIds(tile),
         )
     }
 

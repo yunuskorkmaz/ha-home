@@ -20,11 +20,18 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -41,214 +48,240 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.yunuskorkmaz.evtile.mobile.R
-import dev.yunuskorkmaz.evtile.mobile.entities.EntitySearch
 import dev.yunuskorkmaz.evtile.mobile.entities.EntitySlot
 import dev.yunuskorkmaz.evtile.mobile.ui.haErrorText
 import dev.yunuskorkmaz.evtile.mobile.ui.theme.AccentPresets
 import dev.yunuskorkmaz.evtile.mobile.ui.theme.Dimens
-import dev.yunuskorkmaz.evtile.shared.config.TileConfig
+import dev.yunuskorkmaz.evtile.shared.config.AppConfig
 import dev.yunuskorkmaz.evtile.shared.tile.ColorHex
+import dev.yunuskorkmaz.evtile.shared.tile.ScreenShape
 import dev.yunuskorkmaz.evtile.shared.tile.TileContent
-import dev.yunuskorkmaz.evtile.shared.tile.ValueFormatter
+import dev.yunuskorkmaz.evtile.shared.tile.TileGeometryFitter
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EditorScreen(
     viewModel: EditorViewModel,
     onOpenConnection: () -> Unit,
-    onPickEntity: (EntitySlot) -> Unit,
+    onPickEntity: (PickTarget, EntitySlot) -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val layout = state.layout
+    val tile = state.tile
     val values = state.values
-    val content = remember(layout, values) { TileContent.from(layout, values) }
-    val canPick = state.entities is EntitiesState.Loaded
-    var confirmDeleteIndex by remember { mutableStateOf<Int?>(null) }
+    val placeholder = stringResource(R.string.preview_placeholder)
+    val content = remember(tile, values, placeholder) { TileContent.from(tile, values, placeholder = placeholder) }
+    val geometry = remember(content) {
+        TileGeometryFitter.fit(ScreenShape(Dimens.PREVIEW_WATCH_DIAMETER_DP, Dimens.PREVIEW_WATCH_DIAMETER_DP, isRound = true), content.rows)
+    }
+    var templateSheet by remember { mutableStateOf<TemplateMode?>(null) }
+    var confirmRemoveTile by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.editor_title)) },
-                actions = {
-                    TextButton(onClick = onOpenConnection) { Text(stringResource(R.string.editor_connection)) }
-                },
+                actions = { TextButton(onClick = onOpenConnection) { Text(stringResource(R.string.editor_connection)) } },
             )
         },
     ) { innerPadding ->
         if (!state.loaded) {
-            Box(Modifier.fillMaxSize().padding(innerPadding), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
-            }
+            Box(Modifier.fillMaxSize().padding(innerPadding), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
             return@Scaffold
         }
 
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
-                .padding(Dimens.screenPadding),
-            verticalArrangement = Arrangement.spacedBy(Dimens.fieldSpacing),
-        ) {
-            TilePreview(content, Modifier.align(Alignment.CenterHorizontally))
+        Column(Modifier.fillMaxSize().padding(innerPadding)) {
+            TileTabs(
+                count = state.config.tiles.size,
+                selected = state.selectedTile,
+                onSelect = viewModel::onSelectTile,
+                onAdd = { templateSheet = TemplateMode.NEW_TILE },
+            )
 
-            EntitiesStatus(state.entities, onOpenConnection, viewModel::onRefreshEntities)
-
-            // Üst satır
-            Section(
-                title = stringResource(R.string.editor_section_header),
-                canAdd = canPick && layout.header.size < TileConfig.MAX_HEADER_ITEMS,
-                onAdd = { onPickEntity(EntitySlot.HEADER) },
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(Dimens.screenPadding),
+                verticalArrangement = Arrangement.spacedBy(Dimens.fieldSpacing),
             ) {
-                layout.header.forEachIndexed { index, item ->
-                    ItemRow(
-                        title = item.label,
-                        subtitle = item.entityId,
-                        trailing = content.header.getOrNull(index)?.value,
-                        onClick = { viewModel.onEdit(EditTarget.Header(index)) },
-                    )
+                TilePreview(
+                    content = content,
+                    geometry = geometry,
+                    selectedRow = state.selectedRow,
+                    onRowClick = { viewModel.onSelectRow(if (state.selectedRow == it) null else it) },
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
+                )
+
+                EntitiesStatus(state.entities, onOpenConnection, viewModel::onRefreshEntities)
+
+                Row(horizontalArrangement = Arrangement.spacedBy(Dimens.inlineSpacing), modifier = Modifier.fillMaxWidth()) {
+                    AddRowButton(Modifier.weight(1f), viewModel::onAddRow)
+                    OutlinedButton(onClick = { templateSheet = TemplateMode.REPLACE }, modifier = Modifier.weight(1f)) {
+                        Text(stringResource(R.string.editor_templates))
+                    }
                 }
-            }
 
-            // Düğmeler
-            Section(
-                title = stringResource(R.string.editor_section_buttons),
-                canAdd = canPick && layout.buttons.size < TileConfig.MAX_BUTTONS,
-                onAdd = { onPickEntity(EntitySlot.BUTTON) },
-            ) {
-                if (layout.buttons.size > 1) {
+                // Satır listesi: önizlemede görünmeyen (sığmayan) satırlar da buradan seçilir.
+                RowChips(state, content, geometry.visibleRows, onSelect = viewModel::onSelectRow)
+
+                val row = state.row
+                val rowIndex = state.selectedRow
+                if (row != null && rowIndex != null) {
+                    val contentIndex = content.rows.indexOfFirst { it.sourceRow == rowIndex }
+                    RowPanel(
+                        row = row,
+                        rowIndex = rowIndex,
+                        rowCount = tile.rows.size,
+                        hiddenOnWatch = contentIndex >= geometry.visibleRows,
+                        truncated = contentIndex in geometry.truncatedRows,
+                        entity = state::entity,
+                        onChange = viewModel::onUpdateRow,
+                        onPick = { item, slot -> onPickEntity(PickTarget(state.selectedTile, rowIndex, item), slot) },
+                        onMove = viewModel::onMoveRow,
+                        onRemove = viewModel::onRemoveRow,
+                    )
+                } else if (tile.rows.isNotEmpty()) {
                     Text(
-                        stringResource(R.string.editor_buttons_hint),
-                        style = MaterialTheme.typography.bodySmall,
+                        stringResource(R.string.editor_select_row_hint),
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                ReorderableButtonList(
-                    buttons = layout.buttons,
-                    rowContent = { modifier, item ->
-                        ItemRow(
-                            title = item.label,
-                            subtitle = "${item.entityId} · ${actionName(item.action)}",
-                            trailing = values[item.entityId]?.state,
-                            modifier = modifier,
-                        )
-                    },
-                    onClick = { viewModel.onEdit(EditTarget.Button(it)) },
-                    onLongClick = { confirmDeleteIndex = it },
-                    onMove = viewModel::onMoveButton,
-                )
-            }
 
-            // Alt satır
-            Section(
-                title = stringResource(R.string.editor_section_footer),
-                canAdd = canPick && layout.footer == null,
-                onAdd = { onPickEntity(EntitySlot.FOOTER) },
-            ) {
-                layout.footer?.let { footer ->
-                    ItemRow(
-                        title = content.footer.orEmpty(),
-                        subtitle = footer.entityId,
-                        trailing = null,
-                        onClick = { viewModel.onEdit(EditTarget.Footer) },
-                    )
+                Text(stringResource(R.string.editor_section_accent), style = MaterialTheme.typography.titleSmall)
+                AccentPicker(selected = tile.accentColor, onSelect = viewModel::onAccentSelect)
+
+                if (state.config.tiles.size > 1) {
+                    TextButton(onClick = { confirmRemoveTile = true }) {
+                        Text(stringResource(R.string.editor_remove_tile, state.selectedTile + 1), color = MaterialTheme.colorScheme.error)
+                    }
                 }
+
+                HorizontalDivider()
+                Button(onClick = viewModel::onSend, enabled = state.sendState != SendState.SENDING, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.send_to_watch))
+                }
+                SendStatus(state.sendState)
             }
-
-            // Vurgu rengi
-            Text(stringResource(R.string.editor_section_accent), style = MaterialTheme.typography.titleSmall)
-            AccentPicker(selected = layout.accentColor, onSelect = viewModel::onAccentSelect)
-
-            HorizontalDivider()
-
-            Button(
-                onClick = viewModel::onSend,
-                enabled = state.sendState != SendState.SENDING,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(stringResource(R.string.send_to_watch))
-            }
-            SendStatus(state.sendState)
         }
     }
 
-    EditDialogs(state, viewModel)
+    templateSheet?.let { mode ->
+        TemplateSheet(
+            mode = mode,
+            onSelect = { template ->
+                if (mode == TemplateMode.NEW_TILE) viewModel.onAddTile(template) else viewModel.onApplyTemplate(template)
+                templateSheet = null
+            },
+            onDismiss = { templateSheet = null },
+        )
+    }
 
-    confirmDeleteIndex?.let { index ->
+    if (confirmRemoveTile) {
         AlertDialog(
-            onDismissRequest = { confirmDeleteIndex = null },
-            title = { Text(stringResource(R.string.editor_delete_button_title)) },
-            text = { Text(layout.buttons.getOrNull(index)?.label.orEmpty()) },
+            onDismissRequest = { confirmRemoveTile = false },
+            title = { Text(stringResource(R.string.editor_remove_tile, state.selectedTile + 1)) },
             confirmButton = {
                 TextButton(onClick = {
-                    viewModel.onRemoveButton(index)
-                    confirmDeleteIndex = null
-                }) {
-                    Text(stringResource(R.string.dialog_delete), color = MaterialTheme.colorScheme.error)
-                }
+                    viewModel.onRemoveTile()
+                    confirmRemoveTile = false
+                }) { Text(stringResource(R.string.dialog_delete), color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = {
-                TextButton(onClick = { confirmDeleteIndex = null }) { Text(stringResource(R.string.dialog_cancel)) }
-            },
+            dismissButton = { TextButton(onClick = { confirmRemoveTile = false }) { Text(stringResource(R.string.dialog_cancel)) } },
         )
     }
 }
 
-@Composable
-private fun EditDialogs(state: EditorUiState, viewModel: EditorViewModel) {
-    val layout = state.layout
-    fun titleFor(entityId: String) = state.entity(entityId)?.let(EntitySearch::displayName) ?: entityId
+private enum class TemplateMode { NEW_TILE, REPLACE }
 
-    when (val target = state.editing) {
-        is EditTarget.Header -> layout.header.getOrNull(target.index)?.let { item ->
-            HeaderItemDialog(
-                item = item,
-                title = titleFor(item.entityId),
-                onConfirm = {
-                    viewModel.onHeaderChange(target.index, it)
-                    viewModel.onDismissEdit()
-                },
-                onDelete = {
-                    viewModel.onRemoveHeader(target.index)
-                    viewModel.onDismissEdit()
-                },
-                onDismiss = viewModel::onDismissEdit,
-            )
+@Composable
+private fun TileTabs(count: Int, selected: Int, onSelect: (Int) -> Unit, onAdd: () -> Unit) {
+    PrimaryScrollableTabRow(selectedTabIndex = selected, edgePadding = Dimens.screenPadding) {
+        repeat(count) { index ->
+            Tab(selected = index == selected, onClick = { onSelect(index) }, text = { Text(tileName(index)) })
         }
-        is EditTarget.Button -> layout.buttons.getOrNull(target.index)?.let { item ->
-            ButtonItemDialog(
-                item = item,
-                title = titleFor(item.entityId),
-                onConfirm = {
-                    viewModel.onButtonChange(target.index, it)
-                    viewModel.onDismissEdit()
-                },
-                onDelete = {
-                    viewModel.onRemoveButton(target.index)
-                    viewModel.onDismissEdit()
-                },
-                onDismiss = viewModel::onDismissEdit,
-            )
+        if (count < AppConfig.MAX_TILES) {
+            Tab(selected = false, onClick = onAdd, text = { Text(stringResource(R.string.editor_add_tile)) })
         }
-        EditTarget.Footer -> layout.footer?.let { item ->
-            FooterItemDialog(
-                item = item,
-                title = titleFor(item.entityId),
-                onConfirm = {
-                    viewModel.onFooterChange(it)
-                    viewModel.onDismissEdit()
-                },
-                onDelete = {
-                    viewModel.onFooterChange(null)
-                    viewModel.onDismissEdit()
-                },
-                onDismiss = viewModel::onDismissEdit,
-            )
+    }
+}
+
+@Composable
+fun tileName(index: Int): String =
+    if (index == 0) stringResource(R.string.tile_name_first) else stringResource(R.string.tile_name_numbered, index + 1)
+
+@Composable
+private fun AddRowButton(modifier: Modifier, onAdd: (RowType) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Box(modifier) {
+        OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.editor_add_row))
         }
-        null -> Unit
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            RowType.entries.forEach { type ->
+                DropdownMenuItem(text = { Text(stringResource(rowTypeName(type))) }, onClick = {
+                    onAdd(type)
+                    expanded = false
+                })
+            }
+        }
+    }
+}
+
+@Composable
+private fun RowChips(state: EditorUiState, content: TileContent, visibleRows: Int, onSelect: (Int?) -> Unit) {
+    val rows = state.tile.rows
+    if (rows.isEmpty()) return
+    val hidden = content.rows.drop(visibleRows).map { it.sourceRow }.toSet()
+    Column(verticalArrangement = Arrangement.spacedBy(Dimens.inlineSpacing)) {
+        rows.chunked(CHIPS_PER_LINE).forEachIndexed { chunkIndex, chunk ->
+            Row(horizontalArrangement = Arrangement.spacedBy(Dimens.inlineSpacing)) {
+                chunk.forEachIndexed { offset, row ->
+                    val index = chunkIndex * CHIPS_PER_LINE + offset
+                    val name = stringResource(rowTypeName(row))
+                    FilterChip(
+                        selected = state.selectedRow == index,
+                        onClick = { onSelect(if (state.selectedRow == index) null else index) },
+                        label = { Text(if (index in hidden) "${index + 1}. $name ⚠" else "${index + 1}. $name") },
+                    )
+                }
+            }
+        }
+    }
+}
+
+private const val CHIPS_PER_LINE = 3
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TemplateSheet(mode: TemplateMode, onSelect: (TileTemplate) -> Unit, onDismiss: () -> Unit) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = Dimens.screenPadding, vertical = Dimens.inlineSpacing),
+            verticalArrangement = Arrangement.spacedBy(Dimens.inlineSpacing),
+        ) {
+            Text(
+                stringResource(if (mode == TemplateMode.NEW_TILE) R.string.templates_new_tile else R.string.templates_replace),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            TileTemplate.entries.forEach { template ->
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = Dimens.listRowMinHeight)
+                        .clickable { onSelect(template) }
+                        .padding(vertical = Dimens.inlineSpacing),
+                ) {
+                    Text(stringResource(template.title), style = MaterialTheme.typography.bodyLarge)
+                    Text(stringResource(template.description), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
     }
 }
 
@@ -256,22 +289,15 @@ private fun EditDialogs(state: EditorUiState, viewModel: EditorViewModel) {
 private fun EntitiesStatus(entities: EntitiesState, onOpenConnection: () -> Unit, onRetry: () -> Unit) {
     when (entities) {
         is EntitiesState.Loaded -> Unit
-        EntitiesState.Loading -> Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Dimens.inlineSpacing),
-        ) {
+        EntitiesState.Loading -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.inlineSpacing)) {
             CircularProgressIndicator(Modifier.size(Dimens.progressIndicatorSize), strokeWidth = Dimens.progressIndicatorStroke)
             Text(stringResource(R.string.editor_entities_loading), style = MaterialTheme.typography.bodyMedium)
         }
-        EntitiesState.NoConnection -> StatusCard(
-            text = stringResource(R.string.editor_no_connection),
-            action = stringResource(R.string.editor_open_connection),
-            onAction = onOpenConnection,
-        )
+        EntitiesState.NoConnection -> StatusCard(stringResource(R.string.editor_no_connection), stringResource(R.string.editor_open_connection), onOpenConnection)
         is EntitiesState.Failed -> StatusCard(
-            text = stringResource(R.string.editor_entities_failed, haErrorText(entities.error)),
-            action = stringResource(R.string.editor_retry),
-            onAction = onRetry,
+            stringResource(R.string.editor_entities_failed, haErrorText(entities.error)),
+            stringResource(R.string.editor_retry),
+            onRetry,
         )
     }
 }
@@ -287,48 +313,6 @@ private fun StatusCard(text: String, action: String, onAction: () -> Unit) {
 }
 
 @Composable
-private fun Section(title: String, canAdd: Boolean, onAdd: () -> Unit, content: @Composable () -> Unit) {
-    Column {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            Text(title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-            TextButton(onClick = onAdd, enabled = canAdd) { Text(stringResource(R.string.editor_add)) }
-        }
-        content()
-    }
-}
-
-@Composable
-private fun ItemRow(
-    title: String,
-    subtitle: String,
-    trailing: String?,
-    modifier: Modifier = Modifier,
-    onClick: (() -> Unit)? = null,
-) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = Dimens.listRowMinHeight)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(
-                subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        if (trailing != null) {
-            Text(trailing, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = Dimens.inlineSpacing))
-        }
-    }
-}
-
-@Composable
 private fun AccentPicker(selected: String, onSelect: (String) -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(Dimens.fieldSpacing)) {
         for (hex in AccentPresets) {
@@ -339,11 +323,7 @@ private fun AccentPicker(selected: String, onSelect: (String) -> Unit) {
                 modifier = Modifier
                     .size(Dimens.swatchSize)
                     .then(
-                        if (isSelected) {
-                            Modifier.border(BorderStroke(Dimens.swatchSelectedBorder, MaterialTheme.colorScheme.onSurface), CircleShape)
-                        } else {
-                            Modifier
-                        },
+                        if (isSelected) Modifier.border(BorderStroke(Dimens.swatchSelectedBorder, MaterialTheme.colorScheme.onSurface), CircleShape) else Modifier,
                     )
                     .padding(Dimens.swatchSelectedBorder)
                     .background(Color(ColorHex.parse(hex) ?: 0), CircleShape)

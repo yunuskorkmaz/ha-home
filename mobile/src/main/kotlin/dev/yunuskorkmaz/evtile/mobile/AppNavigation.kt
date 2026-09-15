@@ -18,6 +18,7 @@ import dev.yunuskorkmaz.evtile.mobile.datalayer.DataLayerConfigSender
 import dev.yunuskorkmaz.evtile.mobile.editor.EditorScreen
 import dev.yunuskorkmaz.evtile.mobile.editor.EditorViewModel
 import dev.yunuskorkmaz.evtile.mobile.editor.LayoutRepository
+import dev.yunuskorkmaz.evtile.mobile.editor.PickTarget
 import dev.yunuskorkmaz.evtile.mobile.entities.EntityPickerScreen
 import dev.yunuskorkmaz.evtile.mobile.entities.EntitySlot
 import dev.yunuskorkmaz.evtile.mobile.entities.HaEntitySource
@@ -30,6 +31,8 @@ private enum class Route { EDITOR, CONNECTION, PICKER }
 fun AppNavigation(app: EvTileApp) {
     var route by rememberSaveable { mutableStateOf(Route.EDITOR) }
     var pickerSlot by rememberSaveable { mutableStateOf(EntitySlot.BUTTON) }
+    // Seçici dönünce entity'nin yazılacağı yer (tile, satır, öğe).
+    var pickerTarget by rememberSaveable { mutableStateOf(listOf(0, 0, 0)) }
 
     val editorViewModel: EditorViewModel = viewModel(
         factory = viewModelFactory {
@@ -50,7 +53,8 @@ fun AppNavigation(app: EvTileApp) {
             EditorScreen(
                 viewModel = editorViewModel,
                 onOpenConnection = { route = Route.CONNECTION },
-                onPickEntity = { slot ->
+                onPickEntity = { target, slot ->
+                    pickerTarget = listOf(target.tile, target.row, target.item)
                     pickerSlot = slot
                     route = Route.PICKER
                 },
@@ -74,7 +78,7 @@ fun AppNavigation(app: EvTileApp) {
                 slot = pickerSlot,
                 entities = editorState.entities,
                 onPick = { entity ->
-                    editorViewModel.onEntityPicked(pickerSlot, entity)
+                    editorViewModel.onEntityPicked(PickTarget(pickerTarget[0], pickerTarget[1], pickerTarget[2]), entity)
                     route = Route.EDITOR
                 },
                 onBack = { route = Route.EDITOR },

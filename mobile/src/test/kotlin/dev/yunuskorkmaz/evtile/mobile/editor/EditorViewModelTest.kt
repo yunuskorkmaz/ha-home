@@ -2,10 +2,12 @@ package dev.yunuskorkmaz.evtile.mobile.editor
 
 import dev.yunuskorkmaz.evtile.mobile.connection.ConnectionStore
 import dev.yunuskorkmaz.evtile.mobile.datalayer.SendResult
-import dev.yunuskorkmaz.evtile.mobile.entities.EntitySlot
-import dev.yunuskorkmaz.evtile.shared.config.ButtonItem
+import dev.yunuskorkmaz.evtile.shared.config.AppConfig
+import dev.yunuskorkmaz.evtile.shared.config.ButtonRow
 import dev.yunuskorkmaz.evtile.shared.config.Connection
 import dev.yunuskorkmaz.evtile.shared.config.TileConfig
+import dev.yunuskorkmaz.evtile.shared.config.TitleRow
+import dev.yunuskorkmaz.evtile.shared.config.ValueRow
 import dev.yunuskorkmaz.evtile.shared.ha.AddressKind
 import dev.yunuskorkmaz.evtile.shared.ha.EntityState
 import dev.yunuskorkmaz.evtile.shared.ha.HaError
@@ -21,6 +23,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -36,101 +39,119 @@ class EditorViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private class FakeLayoutStore(var saved: TileConfig = LayoutRepository.emptyLayout()) : LayoutStore {
+    private class FakeLayoutStore(var saved: AppConfig = LayoutRepository.emptyLayout()) : LayoutStore {
         override suspend fun load() = saved
-        override suspend fun save(layout: TileConfig) {
+        override suspend fun save(layout: AppConfig) {
             saved = layout
         }
     }
 
-    private class FakeConnectionStore(var connection: Connection) : ConnectionStore {
+    private class FakeConnectionStore(val connection: Connection) : ConnectionStore {
         override suspend fun load() = connection
         override suspend fun save(connection: Connection) = true
     }
 
     private val valid = Connection("http://192.168.1.10:8123", "https://ha.example.com", "token")
-    private val lamp = EntityState("light.floor", "on", buildJsonObject { put("friendly_name", "Lambader salon") })
+    private val lamp = EntityState("light.floor", "on", buildJsonObject { put("friendly_name", "Lambader") })
 
     private fun vm(
-        layoutStore: LayoutStore = FakeLayoutStore(),
+        store: FakeLayoutStore = FakeLayoutStore(),
         connection: Connection = valid,
         entities: HaResult<List<EntityState>> = HaResult.Success(listOf(lamp), AddressKind.INTERNAL),
-        sent: MutableList<TileConfig> = mutableListOf(),
-    ) = EditorViewModel(
-        layoutStore = layoutStore,
-        connectionStore = FakeConnectionStore(connection),
-        entitySource = { entities },
-        sender = { sent += it; SendResult.DELIVERED },
-    )
+        sent: MutableList<AppConfig> = mutableListOf(),
+    ) = EditorViewModel(store, FakeConnectionStore(connection), { entities }, { sent += it; SendResult.DELIVERED })
 
     @Test
-    fun `picked entity is added with friendly name and opens its dialog`() = runTest(dispatcher) {
+    fun `add row selects it and saves`() = runTest(dispatcher) {
         val store = FakeLayoutStore()
-        val vm = vm(layoutStore = store)
+        val vm = vm(store)
         advanceUntilIdle()
 
-        vm.onEntityPicked(EntitySlot.BUTTON, lamp)
+        vm.onAddRow(RowType.BUTTONS)
         advanceUntilIdle()
 
-        assertEquals(listOf(ButtonItem("light.floor", "Lambader salon")), vm.state.value.layout.buttons)
-        assertEquals(EditTarget.Button(0), vm.state.value.editing)
-        assertEquals(vm.state.value.layout, store.saved)
+        assertEquals(0, vm.state.value.selectedRow)
+        assertTrue(vm.state.value.row is ButtonRow)
+        assertEquals(vm.state.value.config, store.saved)
     }
 
     @Test
-    fun `entities load when shown and feed preview values`() = runTest(dispatcher) {
+    fun `picked entity is written to the target and row stays selected`() = runTest(dispatcher) {
+        val vm = vm()
+        advanceUntilIdle()
+        vm.onAddRow(RowType.BUTTONS)
+
+        vm.onEntityPicked(PickTarget(0, 0, 0), lamp)
+
+        val row = vm.state.value.tile.rows.single() as ButtonRow
+        assertEquals("light.floor", row.buttons.single().entityId)
+        assertEquals("Lambader", row.buttons.single().label)
+        assertEquals(0, vm.state.value.selectedRow)
+    }
+
+    @Test
+    fun `move and remove operate on selected row`() = runTest(dispatcher) {
+        val vm = vm()
+        advanceUntilIdle()
+        vm.onAddRow(RowType.TITLE)
+        vm.onAddRow(RowType.VALUES)
+
+        vm.onMoveRow(-1)
+        assertEquals(0, vm.state.value.selectedRow)
+        assertTrue(vm.state.value.tile.rows.first() is ValueRow)
+
+        vm.onRemoveRow()
+        assertNull(vm.state.value.selectedRow)
+        assertTrue(vm.state.value.tile.rows.single() is TitleRow)
+    }
+
+    @Test
+    fun `new tile from template is selected and limited to three`() = runTest(dispatcher) {
         val vm = vm()
         advanceUntilIdle()
 
-        vm.onShown()
-        advanceUntilIdle()
+        vm.onAddTile(TileTemplate.LIGHTS)
+        assertEquals(1, vm.state.value.selectedTile)
+        assertEquals(TileTemplate.LIGHTS.build().rows, vm.state.value.tile.rows)
 
-        assertTrue(vm.state.value.entities is EntitiesState.Loaded)
-        assertEquals("on", vm.state.value.values["light.floor"]?.state)
+        repeat(3) { vm.onAddTile(TileTemplate.EMPTY) }
+        assertEquals(AppConfig.MAX_TILES, vm.state.value.config.tiles.size)
+
+        vm.onRemoveTile()
+        assertEquals(2, vm.state.value.config.tiles.size)
+        assertEquals(1, vm.state.value.selectedTile)
     }
 
     @Test
-    fun `missing connection is reported instead of loading`() = runTest(dispatcher) {
-        val vm = vm(connection = Connection("", "", ""))
+    fun `applying template keeps accent color`() = runTest(dispatcher) {
+        val vm = vm()
         advanceUntilIdle()
+        vm.onAccentSelect("#1565C0")
 
-        vm.onShown()
-        advanceUntilIdle()
+        vm.onApplyTemplate(TileTemplate.CLIMATE)
 
-        assertEquals(EntitiesState.NoConnection, vm.state.value.entities)
+        assertEquals("#1565C0", vm.state.value.tile.accentColor)
+        assertEquals(3, vm.state.value.tile.rows.size)
     }
 
     @Test
-    fun `load failure is shown`() = runTest(dispatcher) {
-        val vm = vm(entities = HaResult.Failure(HaError.Unauthorized))
-        advanceUntilIdle()
-
-        vm.onShown()
-        advanceUntilIdle()
-
-        assertEquals(EntitiesState.Failed(HaError.Unauthorized), vm.state.value.entities)
-    }
-
-    @Test
-    fun `send merges saved connection into the layout`() = runTest(dispatcher) {
-        val sent = mutableListOf<TileConfig>()
+    fun `send merges saved connection with all tiles`() = runTest(dispatcher) {
+        val sent = mutableListOf<AppConfig>()
         val vm = vm(sent = sent)
         advanceUntilIdle()
-        vm.onEntityPicked(EntitySlot.BUTTON, lamp)
-        vm.onAccentSelect("#1565C0")
+        vm.onAddTile(TileTemplate.LIGHTS)
 
         vm.onSend()
         advanceUntilIdle()
 
         assertEquals(SendState.DELIVERED, vm.state.value.sendState)
         assertEquals(valid, sent.single().connection)
-        assertEquals("#1565C0", sent.single().accentColor)
-        assertEquals(1, sent.single().buttons.size)
+        assertEquals(2, sent.single().tiles.size)
     }
 
     @Test
     fun `send without connection does not call sender`() = runTest(dispatcher) {
-        val sent = mutableListOf<TileConfig>()
+        val sent = mutableListOf<AppConfig>()
         val vm = vm(connection = Connection("", "", ""), sent = sent)
         advanceUntilIdle()
 
@@ -142,23 +163,26 @@ class EditorViewModelTest {
     }
 
     @Test
-    fun `editing after send resets send state`() = runTest(dispatcher) {
-        val vm = vm()
+    fun `entities load when shown and failures are reported`() = runTest(dispatcher) {
+        val ok = vm()
         advanceUntilIdle()
-        vm.onSend()
+        ok.onShown()
         advanceUntilIdle()
+        assertEquals("on", ok.state.value.values["light.floor"]?.state)
 
-        vm.onAccentSelect("#2E7D32")
-
-        assertEquals(SendState.IDLE, vm.state.value.sendState)
+        val failing = vm(entities = HaResult.Failure(HaError.Unauthorized))
+        advanceUntilIdle()
+        failing.onShown()
+        advanceUntilIdle()
+        assertEquals(EntitiesState.Failed(HaError.Unauthorized), failing.state.value.entities)
     }
 
     @Test
     fun `saved layout is restored`() = runTest(dispatcher) {
-        val saved = LayoutRepository.emptyLayout().copy(buttons = listOf(ButtonItem("light.floor", "Lamba")))
-        val vm = vm(layoutStore = FakeLayoutStore(saved))
+        val saved = LayoutRepository.emptyLayout().copy(tiles = listOf(TileConfig(listOf(TitleRow("Salon")))))
+        val vm = vm(FakeLayoutStore(saved))
         advanceUntilIdle()
 
-        assertEquals(saved, vm.state.value.layout)
+        assertEquals(saved, vm.state.value.config)
     }
 }

@@ -56,6 +56,12 @@ $ANDROID_HOME/build-tools/36.0.0/apksigner verify --print-certs <apk> | grep SHA
 
 Birden fazla dosyaya yayılan uçtan uca akış:
 
+Düzen v2 (SPEC §7): `AppConfig` → 1-3 `TileConfig` → satırlar
+(`TitleRow`, `ValueRow`, `BigValueRow`, `ButtonRow`, `TextRow`). v1 JSON
+(header/buttons/footer) `ConfigJson.decode` içinde v2'ye çevrilir. Saatte
+her tile ayrı servis (`HomeTileService`, `HomeTile2Service`,
+`HomeTile3Service`); değişiklikte `TileUpdates.requestAll`.
+
 1. `:mobile`: bağlantı `ConnectionRepository`'de (token Tink), düzen
    `LayoutRepository`'de (bağlantısız). Editör entity'leri `/api/states`
    ile çeker; önizleme saatle aynı `TileContent` + `TileGeometryFitter` +
@@ -188,9 +194,12 @@ config debug alıcısıyla yazılır (yalnızca debug APK'da; mevcut
 bağlantıyı korur):
 
 ```bash
+# örnek 3 tile
 adb -s <saat> shell am broadcast \
-  -n dev.yunuskorkmaz.evtile/dev.yunuskorkmaz.evtile.wear.debug.DebugConfigReceiver \
-  --ei header 2 --ei buttons 6 --ez footer true
+  -n dev.yunuskorkmaz.evtile/dev.yunuskorkmaz.evtile.wear.debug.DebugConfigReceiver
+# kendi AppConfig JSON'u
+adb -s <saat> shell "run-as dev.yunuskorkmaz.evtile sh -c 'cat > files/debug.json'" < config.json
+adb -s <saat> shell am broadcast -n ... --es file debug.json
 ```
 
 Tile ve dokunma zincirini gerçek HA olmadan denemek için host'ta

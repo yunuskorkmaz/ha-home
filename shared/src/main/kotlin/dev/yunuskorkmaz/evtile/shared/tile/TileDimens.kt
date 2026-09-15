@@ -30,21 +30,40 @@ object TileDimens {
     const val MAX_VERTICAL_SHIFT = 20f
     const val VERTICAL_SHIFT_STEP = 2f
 
-    const val HEADER_HEIGHT = 38f
-    const val HEADER_VALUE_TEXT = 18f
-    const val HEADER_LABEL_TEXT = 11f
-    // "21.5 °C" gibi tipik bir değer 18sp kalın yazıda ~64dp tutar; daha dar
-    // hücrede değer "…" ile kesilir. Yerleşim hesabı header'ı bundan daraltmaz.
-    const val HEADER_CELL_MIN_WIDTH = 68f
+    // Değer satırı: solda küçük gri etiket, yanında kalın değerler, tek satır.
+    const val VALUE_ROW_HEIGHT = 26f
+    const val VALUE_TEXT = 16f
+    const val VALUE_LABEL_TEXT = 11f
+    const val VALUE_GAP = 8f
+    const val VALUE_ROW_MIN_WIDTH = 96f
 
-    // Geniş satırda (ör. düğmesiz düzen) hücreler kenarlara dağılmasın.
-    const val HEADER_CELL_MAX_WIDTH = 84f
+    // Değerlere yer kalınca etikete verilen en dar alan; daha azsa etiket çizilmez.
+    const val VALUE_LABEL_MIN_WIDTH = 24f
 
-    // Yan yana iki değerin metni birbirine değmesin.
-    const val HEADER_CELL_PADDING = 4f
+    // Yerleşim hesabında genişlik tahmini için ölçülen ortalama karakter
+    // genişlikleri (dp). Tahmin yalnızca "kesilebilir" uyarısı içindir.
+    const val VALUE_CHAR_WIDTH = 10f
+    const val LABEL_CHAR_WIDTH = 6.5f
 
-    const val FOOTER_HEIGHT = 16f
-    const val FOOTER_TEXT = 12f
-    const val FOOTER_MIN_WIDTH = 80f
-    const val FOOTER_MAX_WIDTH = 160f
+    // Etiket kutusuna tahminin üstüne bırakılan pay (yazı tipi farkı).
+    const val LABEL_SLACK = 4f
+
+    const val BIG_VALUE_ROW_HEIGHT = 46f
+    const val BIG_VALUE_TEXT = 28f
+    const val BIG_VALUE_LABEL_TEXT = 11f
+    const val BIG_VALUE_CHAR_WIDTH = 15f
+    const val BIG_VALUE_MIN_WIDTH = 96f
+
+    const val TITLE_ROW_HEIGHT = 20f
+    const val TITLE_TEXT = 15f
+    const val TITLE_CHAR_WIDTH = 8f
+    const val TITLE_MIN_WIDTH = 80f
+
+    const val TEXT_ROW_HEIGHT = 16f
+    const val TEXT_ROW_TEXT = 12f
+    const val TEXT_ROW_MIN_WIDTH = 80f
+    const val TEXT_CHAR_WIDTH = 6.5f
+
+    // Metin satırları bundan geniş çizilmez (geniş ekranda kenarlara dağılmasın).
+    const val ROW_MAX_WIDTH = 180f
 }

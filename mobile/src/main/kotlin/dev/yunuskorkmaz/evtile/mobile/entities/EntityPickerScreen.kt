@@ -62,9 +62,9 @@ fun EntityPickerScreen(
                     Text(
                         stringResource(
                             when (slot) {
-                                EntitySlot.HEADER -> R.string.picker_title_header
+                                EntitySlot.VALUE -> R.string.picker_title_value
                                 EntitySlot.BUTTON -> R.string.picker_title_button
-                                EntitySlot.FOOTER -> R.string.picker_title_footer
+                                EntitySlot.TEXT -> R.string.picker_title_text
                             },
                         ),
                     )

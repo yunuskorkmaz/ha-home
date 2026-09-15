@@ -21,7 +21,7 @@ import androidx.wear.protolayout.material3.primaryLayout
 import androidx.wear.protolayout.material3.text
 import androidx.wear.protolayout.types.layoutString
 import dev.yunuskorkmaz.evtile.shared.tile.ButtonCell
-import dev.yunuskorkmaz.evtile.shared.tile.HeaderCell
+import dev.yunuskorkmaz.evtile.shared.tile.RowContent
 import dev.yunuskorkmaz.evtile.shared.tile.ScreenShape
 import dev.yunuskorkmaz.evtile.shared.tile.TileContent
 import dev.yunuskorkmaz.evtile.shared.tile.TileDimens
@@ -35,7 +35,7 @@ private const val MESSAGE_MAX_LINES = 3
 fun notConfiguredLayout(context: Context, deviceParameters: DeviceParameters): LayoutElement =
     messageLayout(context, deviceParameters, context.getString(R.string.tile_not_configured))
 
-// Config var ama header, düğme ve footer'ın hiçbiri seçilmemiş.
+// Config var ama bu tile'da çizilecek satır yok.
 fun emptyLayout(context: Context, deviceParameters: DeviceParameters): LayoutElement =
     messageLayout(context, deviceParameters, context.getString(R.string.tile_empty_layout))
 
@@ -45,88 +45,93 @@ private fun messageLayout(context: Context, deviceParameters: DeviceParameters, 
     }
 
 fun tileLayout(deviceParameters: DeviceParameters, content: TileContent): LayoutElement {
-    val geometry = TileGeometryFitter.fit(
-        screen = ScreenShape(
-            widthDp = deviceParameters.screenWidthDp.toFloat(),
-            heightDp = deviceParameters.screenHeightDp.toFloat(),
-            isRound = deviceParameters.screenShape == DeviceParametersBuilders.SCREEN_SHAPE_ROUND,
-        ),
-        headerCount = content.header.size,
-        buttonRows = content.buttonRows,
-        hasFooter = content.footer != null,
+    val screen = ScreenShape(
+        widthDp = deviceParameters.screenWidthDp.toFloat(),
+        heightDp = deviceParameters.screenHeightDp.toFloat(),
+        isRound = deviceParameters.screenShape == DeviceParametersBuilders.SCREEN_SHAPE_ROUND,
     )
+    val geometry = TileGeometryFitter.fit(screen, content.rows)
     val accent = content.accentColor ?: TileTheme.DEFAULT_ACCENT
+    val visible = content.rows.take(geometry.visibleRows)
 
-    val sections = buildList {
-        if (geometry.showHeader) add(headerRow(content.header, geometry.headerWidth))
-        if (content.buttons.isNotEmpty()) add(buttonGrid(content, geometry.buttonSize, accent))
-        if (geometry.showFooter && content.footer != null) add(footerRow(content.footer!!, geometry.footerWidth))
+    val column = Column.Builder().setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
+    visible.forEachIndexed { index, row ->
+        val gap = TileGeometryFitter.gapBefore(visible, index)
+        if (gap > 0) column.addContent(Spacer.Builder().setHeight(dp(gap)).build())
+        val width = geometry.rowWidths[index]
+        column.addContent(
+            when (row) {
+                is RowContent.Values -> valueRow(row, width)
+                is RowContent.BigValue -> bigValueRow(row, width)
+                is RowContent.Title -> textBox(row.text, width, TileDimens.TITLE_ROW_HEIGHT, TileDimens.TITLE_TEXT, TileTheme.HEADER_VALUE, bold = true)
+                is RowContent.Text -> textBox(row.text, width, TileDimens.TEXT_ROW_HEIGHT, TileDimens.TEXT_ROW_TEXT, TileTheme.SECONDARY_TEXT)
+                is RowContent.Buttons -> buttonRow(row, geometry.buttonSize, accent)
+            },
+        )
     }
 
-    val column = Column.Builder()
-        .setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
-    sections.forEachIndexed { index, section ->
-        if (index > 0) column.addContent(verticalSpace(TileDimens.SECTION_GAP))
-        column.addContent(section)
-    }
-
-    // Üst boşluk 2×kayma: ortalanmış içerik merkezden kayma kadar aşağı iner.
+    // Kayma için boşluk 2×kayma: ortalanmış içerik merkezden kayma kadar iner/çıkar.
+    val shift = geometry.verticalOffset
+    val padding = ModifiersBuilders.Padding.Builder()
+    if (shift > 0) padding.setTop(dp(2 * shift)) else if (shift < 0) padding.setBottom(dp(-2 * shift))
     return Box.Builder()
         .setWidth(expand())
         .setHeight(expand())
         .setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
         .setVerticalAlignment(LayoutElementBuilders.VERTICAL_ALIGN_CENTER)
-        .setModifiers(
-            ModifiersBuilders.Modifiers.Builder()
-                .setPadding(ModifiersBuilders.Padding.Builder().setTop(dp(2 * geometry.verticalOffset)).build())
-                .build(),
-        )
+        .setModifiers(ModifiersBuilders.Modifiers.Builder().setPadding(padding.build()).build())
         .addContent(column.build())
         .build()
 }
 
-private fun headerRow(cells: List<HeaderCell>, width: Float): LayoutElement {
-    val cellWidth = width / cells.size
-    val row = Row.Builder()
-        .setWidth(dp(width))
-        .setHeight(dp(TileDimens.HEADER_HEIGHT))
-        .setVerticalAlignment(LayoutElementBuilders.VERTICAL_ALIGN_CENTER)
-    for (cell in cells) {
-        row.addContent(
-            Column.Builder()
-                .setWidth(dp(cellWidth))
-                .setModifiers(
-                    ModifiersBuilders.Modifiers.Builder()
-                        .setPadding(
-                            ModifiersBuilders.Padding.Builder()
-                                .setStart(dp(TileDimens.HEADER_CELL_PADDING))
-                                .setEnd(dp(TileDimens.HEADER_CELL_PADDING))
-                                .build(),
-                        )
-                        .build(),
-                )
-                .setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
-                .addContent(singleLineText(cell.value, TileDimens.HEADER_VALUE_TEXT, TileTheme.HEADER_VALUE, bold = true))
-                .addContent(singleLineText(cell.label, TileDimens.HEADER_LABEL_TEXT, TileTheme.SECONDARY_TEXT))
+// "Salon  25.4°  36%": değerler önce yerleşir, etiket kalan alana sığar ("…" ile kesilir).
+private fun valueRow(row: RowContent.Values, width: Float): LayoutElement {
+    val labelWidth = TileGeometryFitter.valueLabelWidth(row, width)
+    val line = Row.Builder().setVerticalAlignment(LayoutElementBuilders.VERTICAL_ALIGN_CENTER)
+    if (labelWidth > 0) {
+        line.addContent(
+            Box.Builder()
+                .setWidth(dp(labelWidth))
+                .setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_END)
+                .addContent(text(row.label, TileDimens.VALUE_LABEL_TEXT, TileTheme.SECONDARY_TEXT, maxLines = 1))
                 .build(),
         )
+        line.addContent(Spacer.Builder().setWidth(dp(TileDimens.VALUE_GAP)).build())
     }
-    return row.build()
+    line.addContent(text(row.values.joinToString(TileContent.VALUE_SEPARATOR), TileDimens.VALUE_TEXT, TileTheme.HEADER_VALUE, maxLines = 1, bold = true))
+    return Box.Builder()
+        .setWidth(dp(width))
+        .setHeight(dp(TileDimens.VALUE_ROW_HEIGHT))
+        .addContent(line.build())
+        .build()
 }
 
-private fun buttonGrid(content: TileContent, size: Float, accent: Int): LayoutElement {
-    val grid = Column.Builder().setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
-    var index = 0
-    content.buttonRows.forEachIndexed { rowIndex, count ->
-        if (rowIndex > 0) grid.addContent(verticalSpace(TileDimens.BUTTON_GAP))
-        val row = Row.Builder().setVerticalAlignment(LayoutElementBuilders.VERTICAL_ALIGN_CENTER)
-        repeat(count) { column ->
-            if (column > 0) row.addContent(horizontalSpace(TileDimens.BUTTON_GAP))
-            row.addContent(button(content.buttons[index++], size, accent))
-        }
-        grid.addContent(row.build())
+private fun bigValueRow(row: RowContent.BigValue, width: Float): LayoutElement {
+    val column = Column.Builder()
+        .setWidth(dp(width))
+        .setHeight(dp(TileDimens.BIG_VALUE_ROW_HEIGHT))
+        .setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
+        .addContent(text(row.value, TileDimens.BIG_VALUE_TEXT, TileTheme.HEADER_VALUE, maxLines = 1, bold = true))
+    if (row.label.isNotEmpty()) {
+        column.addContent(text(row.label, TileDimens.BIG_VALUE_LABEL_TEXT, TileTheme.SECONDARY_TEXT, maxLines = 1))
     }
-    return grid.build()
+    return column.build()
+}
+
+private fun textBox(value: String, width: Float, height: Float, sizeSp: Float, color: Int, bold: Boolean = false): LayoutElement =
+    Box.Builder()
+        .setWidth(dp(width))
+        .setHeight(dp(height))
+        .addContent(text(value, sizeSp, color, maxLines = 1, bold = bold))
+        .build()
+
+private fun buttonRow(row: RowContent.Buttons, size: Float, accent: Int): LayoutElement {
+    val builder = Row.Builder().setVerticalAlignment(LayoutElementBuilders.VERTICAL_ALIGN_CENTER)
+    row.buttons.forEachIndexed { index, cell ->
+        if (index > 0) builder.addContent(Spacer.Builder().setWidth(dp(TileDimens.BUTTON_GAP)).build())
+        builder.addContent(button(cell, size, accent))
+    }
+    return builder.build()
 }
 
 private fun button(cell: ButtonCell, size: Float, accent: Int): LayoutElement {
@@ -145,8 +150,7 @@ private fun button(cell: ButtonCell, size: Float, accent: Int): LayoutElement {
                 .build(),
         )
     }
-    // Dokunma işleme 6. adımda; LoadAction yeni bir tile isteği tetikler ve
-    // lastClickableId bu id olur.
+    // LoadAction yeni bir tile isteği tetikler; o istekte lastClickableId bu id olur.
     if (cell.actionable) {
         modifiers.setClickable(
             ModifiersBuilders.Clickable.Builder()
@@ -167,23 +171,18 @@ private fun button(cell: ButtonCell, size: Float, accent: Int): LayoutElement {
         .addContent(
             Box.Builder()
                 .setWidth(dp(size - 2 * TileDimens.BUTTON_LABEL_PADDING))
-                .addContent(
-                    text(cell.label, TileDimens.BUTTON_LABEL_TEXT, labelColor, maxLines = TileDimens.BUTTON_LABEL_MAX_LINES),
-                )
+                .addContent(text(cell.label, TileDimens.BUTTON_LABEL_TEXT, labelColor, maxLines = TileDimens.BUTTON_LABEL_MAX_LINES))
                 .build(),
         )
         .build()
 }
 
-private fun footerRow(text: String, width: Float): LayoutElement =
-    Box.Builder()
-        .setWidth(dp(width))
-        .setHeight(dp(TileDimens.FOOTER_HEIGHT))
-        .addContent(singleLineText(text, TileDimens.FOOTER_TEXT, TileTheme.SECONDARY_TEXT))
+private fun fontStyle(sizeSp: Float, color: Int, bold: Boolean) =
+    LayoutElementBuilders.FontStyle.Builder()
+        .setSize(sp(sizeSp))
+        .setColor(argb(color))
+        .setWeight(if (bold) LayoutElementBuilders.FONT_WEIGHT_BOLD else LayoutElementBuilders.FONT_WEIGHT_NORMAL)
         .build()
-
-private fun singleLineText(value: String, sizeSp: Float, color: Int, bold: Boolean = false): LayoutElement =
-    text(value, sizeSp, color, maxLines = 1, bold = bold)
 
 private fun text(value: String, sizeSp: Float, color: Int, maxLines: Int, bold: Boolean = false): LayoutElement =
     Text.Builder()
@@ -191,17 +190,5 @@ private fun text(value: String, sizeSp: Float, color: Int, maxLines: Int, bold: 
         .setMaxLines(maxLines)
         .setMultilineAlignment(LayoutElementBuilders.TEXT_ALIGN_CENTER)
         .setOverflow(LayoutElementBuilders.TEXT_OVERFLOW_ELLIPSIZE)
-        .setFontStyle(
-            LayoutElementBuilders.FontStyle.Builder()
-                .setSize(sp(sizeSp))
-                .setColor(argb(color))
-                .setWeight(
-                    if (bold) LayoutElementBuilders.FONT_WEIGHT_BOLD else LayoutElementBuilders.FONT_WEIGHT_NORMAL,
-                )
-                .build(),
-        )
+        .setFontStyle(fontStyle(sizeSp, color, bold))
         .build()
-
-private fun verticalSpace(height: Float): LayoutElement = Spacer.Builder().setHeight(dp(height)).build()
-
-private fun horizontalSpace(width: Float): LayoutElement = Spacer.Builder().setWidth(dp(width)).build()

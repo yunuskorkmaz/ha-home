@@ -31,13 +31,17 @@ class TileStateStore(
 
     suspend fun cachedValues(): CachedValues? = read(VALUES, CachedValues.serializer())
 
-    suspend fun saveValues(values: Map<String, EntityValue>) =
-        write(VALUES, CachedValues.serializer(), CachedValues(clock(), values))
+    // Gelen değerler mevcut önbelleğe eklenir; diğer entity'ler olduğu gibi kalır.
+    suspend fun saveValues(values: Map<String, EntityValue>) {
+        val now = clock()
+        val current = cachedValues()?.entries.orEmpty()
+        write(VALUES, CachedValues.serializer(), CachedValues(current + values.mapValues { CachedEntity(it.value, now) }))
+    }
 
     // Değerler "son bilinen" olarak kalır, yalnızca bayat işaretlenir.
     suspend fun invalidateValues() {
         val cached = cachedValues() ?: return
-        write(VALUES, CachedValues.serializer(), cached.copy(fetchedAt = 0))
+        write(VALUES, CachedValues.serializer(), CachedValues(cached.entries.mapValues { it.value.copy(fetchedAt = 0) }))
     }
 
     suspend fun activeOverrides(): Map<String, Boolean> =

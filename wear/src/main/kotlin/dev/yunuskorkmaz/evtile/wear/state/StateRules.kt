@@ -4,8 +4,16 @@ import dev.yunuskorkmaz.evtile.shared.ha.AddressKind
 import dev.yunuskorkmaz.evtile.shared.tile.EntityValue
 import kotlinx.serialization.Serializable
 
+// Tile'lar arasında paylaşılan değer önbelleği; tazelik entity başına tutulur
+// (bir tile'ın yenilemesi diğer tile'ın entity'lerini taze saydırmasın).
 @Serializable
-data class CachedValues(val fetchedAt: Long, val values: Map<String, EntityValue>)
+data class CachedValues(val entries: Map<String, CachedEntity> = emptyMap()) {
+    val values: Map<String, EntityValue>
+        get() = entries.mapValues { it.value.value }
+}
+
+@Serializable
+data class CachedEntity(val value: EntityValue, val fetchedAt: Long)
 
 @Serializable
 data class StoredAddress(val kind: AddressKind, val since: Long)
@@ -27,8 +35,12 @@ object StateRules {
     // aksi halde eve dönülünce dış adres (daha yavaş) kalıcı olur.
     const val INTERNAL_REPROBE_MS = 10 * 60_000L
 
-    fun isFresh(cached: CachedValues?, now: Long): Boolean =
-        cached != null && now - cached.fetchedAt in 0 until VALUES_TTL_MS
+    // Verilen entity'lerin hepsi önbellekte ve taze mi.
+    fun isFresh(cached: CachedValues?, entityIds: Collection<String>, now: Long): Boolean =
+        entityIds.all { id ->
+            val entry = cached?.entries?.get(id)
+            entry != null && now - entry.fetchedAt in 0 until VALUES_TTL_MS
+        }
 
     fun liveOverrides(all: Map<String, ActiveOverride>, now: Long): Map<String, Boolean> =
         all.filterValues { now - it.at in 0 until OVERRIDE_TTL_MS }.mapValues { it.value.active }

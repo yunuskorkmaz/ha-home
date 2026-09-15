@@ -6,15 +6,11 @@ import dev.yunuskorkmaz.evtile.mobile.connection.ConnectionStore
 import dev.yunuskorkmaz.evtile.mobile.connection.ConnectionValidation
 import dev.yunuskorkmaz.evtile.mobile.datalayer.ConfigSender
 import dev.yunuskorkmaz.evtile.mobile.datalayer.SendResult
-import dev.yunuskorkmaz.evtile.mobile.entities.EntitySearch
-import dev.yunuskorkmaz.evtile.mobile.entities.EntitySlot
 import dev.yunuskorkmaz.evtile.mobile.entities.EntitySource
-import dev.yunuskorkmaz.evtile.shared.config.ButtonItem
+import dev.yunuskorkmaz.evtile.shared.config.AppConfig
 import dev.yunuskorkmaz.evtile.shared.config.Connection
-import dev.yunuskorkmaz.evtile.shared.config.FooterItem
-import dev.yunuskorkmaz.evtile.shared.config.FooterMode
-import dev.yunuskorkmaz.evtile.shared.config.HeaderItem
 import dev.yunuskorkmaz.evtile.shared.config.TileConfig
+import dev.yunuskorkmaz.evtile.shared.config.TileRow
 import dev.yunuskorkmaz.evtile.shared.ha.EntityState
 import dev.yunuskorkmaz.evtile.shared.ha.HaError
 import dev.yunuskorkmaz.evtile.shared.ha.HaResult
@@ -33,28 +29,30 @@ sealed interface EntitiesState {
     data class Failed(val error: HaError) : EntitiesState
 }
 
-// Açık olan düzenleme penceresi.
-sealed interface EditTarget {
-    data class Header(val index: Int) : EditTarget
-    data class Button(val index: Int) : EditTarget
-    data object Footer : EditTarget
-}
-
 enum class SendState { IDLE, SENDING, DELIVERED, QUEUED, FAILED, NO_CONNECTION }
 
 data class EditorUiState(
     val loaded: Boolean = false,
-    val layout: TileConfig = LayoutRepository.emptyLayout(),
+    val config: AppConfig = LayoutRepository.emptyLayout(),
+    val selectedTile: Int = 0,
+    // Paneli açık satır (seçili tile içinde).
+    val selectedRow: Int? = null,
     val entities: EntitiesState = EntitiesState.Loading,
-    val editing: EditTarget? = null,
     val sendState: SendState = SendState.IDLE,
 ) {
-    // Önizleme ve pencerelerdeki anlık değerler.
-    val values: Map<String, EntityValue>
-        get() = (entities as? EntitiesState.Loaded)?.entities.orEmpty().associate { it.entityId to it.toEntityValue() }
+    val tile: TileConfig
+        get() = config.tiles.getOrElse(selectedTile) { TileConfig() }
 
-    fun entity(entityId: String): EntityState? =
-        (entities as? EntitiesState.Loaded)?.entities?.firstOrNull { it.entityId == entityId }
+    val row: TileRow?
+        get() = selectedRow?.let { tile.rows.getOrNull(it) }
+
+    val values: Map<String, EntityValue>
+        get() = loadedEntities.associate { it.entityId to it.toEntityValue() }
+
+    val loadedEntities: List<EntityState>
+        get() = (entities as? EntitiesState.Loaded)?.entities.orEmpty()
+
+    fun entity(entityId: String): EntityState? = loadedEntities.firstOrNull { it.entityId == entityId }
 }
 
 class EditorViewModel(
@@ -72,8 +70,8 @@ class EditorViewModel(
 
     init {
         viewModelScope.launch {
-            val layout = layoutStore.load()
-            _state.update { it.copy(loaded = true, layout = layout) }
+            val config = layoutStore.load()
+            _state.update { it.copy(loaded = true, config = config) }
         }
     }
 
@@ -109,39 +107,62 @@ class EditorViewModel(
         }
     }
 
-    // Seçiciden dönen entity slota eklenir ve etiketini düzenlemek için pencere açılır.
-    fun onEntityPicked(slot: EntitySlot, entity: EntityState) {
-        val label = EntitySearch.displayName(entity)
-        val layout = _state.value.layout
-        when (slot) {
-            EntitySlot.HEADER -> LayoutEdits.addHeader(layout, HeaderItem(entity.entityId, label))
-                ?.let { update(it, EditTarget.Header(it.header.lastIndex)) }
-            EntitySlot.BUTTON -> LayoutEdits.addButton(layout, ButtonItem(entity.entityId, label))
-                ?.let { update(it, EditTarget.Button(it.buttons.lastIndex)) }
-            EntitySlot.FOOTER -> update(
-                LayoutEdits.setFooter(layout, FooterItem(entity.entityId, FooterMode.LAST_CHANGED)),
-                EditTarget.Footer,
-            )
-        }
+    // --- Tile'lar
+
+    fun onSelectTile(index: Int) = _state.update {
+        if (index in it.config.tiles.indices) it.copy(selectedTile = index, selectedRow = null) else it
     }
 
-    fun onEdit(target: EditTarget) = _state.update { it.copy(editing = target) }
+    fun onAddTile(template: TileTemplate) {
+        val config = _state.value.config
+        if (config.tiles.size >= AppConfig.MAX_TILES) return
+        save(LayoutEdits.addTile(config, template.build()), selectedTile = config.tiles.size, selectedRow = null)
+    }
 
-    fun onDismissEdit() = _state.update { it.copy(editing = null) }
+    fun onRemoveTile() {
+        val current = _state.value
+        val config = LayoutEdits.removeTile(current.config, current.selectedTile)
+        save(config, selectedTile = (current.selectedTile).coerceAtMost(config.tiles.lastIndex), selectedRow = null)
+    }
 
-    fun onHeaderChange(index: Int, item: HeaderItem) = update(LayoutEdits.updateHeader(_state.value.layout, index, item))
+    // Seçili tile'ın düzenini şablonla değiştirir (vurgu rengi korunur).
+    fun onApplyTemplate(template: TileTemplate) =
+        editTile(selectedRow = null) { template.build(it.accentColor) }
 
-    fun onButtonChange(index: Int, item: ButtonItem) = update(LayoutEdits.updateButton(_state.value.layout, index, item))
+    fun onAccentSelect(hex: String) = editTile { it.copy(accentColor = hex) }
 
-    fun onFooterChange(item: FooterItem?) = update(LayoutEdits.setFooter(_state.value.layout, item))
+    // --- Satırlar
 
-    fun onRemoveHeader(index: Int) = update(LayoutEdits.removeHeader(_state.value.layout, index))
+    fun onSelectRow(index: Int?) = _state.update { it.copy(selectedRow = index) }
 
-    fun onRemoveButton(index: Int) = update(LayoutEdits.removeButton(_state.value.layout, index))
+    fun onAddRow(type: RowType) {
+        val tile = _state.value.tile
+        editTile(selectedRow = tile.rows.size) { LayoutEdits.addRow(it, LayoutEdits.newRow(type)) }
+    }
 
-    fun onMoveButton(from: Int, to: Int) = update(LayoutEdits.moveButton(_state.value.layout, from, to))
+    fun onUpdateRow(row: TileRow) {
+        val index = _state.value.selectedRow ?: return
+        editTile { LayoutEdits.updateRow(it, index, row) }
+    }
 
-    fun onAccentSelect(hex: String) = update(_state.value.layout.copy(accentColor = hex))
+    fun onMoveRow(delta: Int) {
+        val index = _state.value.selectedRow ?: return
+        val target = (index + delta).coerceIn(0, _state.value.tile.rows.lastIndex)
+        editTile(selectedRow = target) { LayoutEdits.moveRow(it, index, target) }
+    }
+
+    fun onRemoveRow() {
+        val index = _state.value.selectedRow ?: return
+        editTile(selectedRow = null) { LayoutEdits.removeRow(it, index) }
+    }
+
+    fun onEntityPicked(target: PickTarget, entity: EntityState) {
+        val current = _state.value
+        val config = LayoutEdits.updateTile(current.config, target.tile) { LayoutEdits.assignEntity(it, target, entity) }
+        save(config, selectedTile = target.tile, selectedRow = target.row)
+    }
+
+    // --- Gönderme
 
     fun onSend() {
         if (_state.value.sendState == SendState.SENDING) return
@@ -151,7 +172,7 @@ class EditorViewModel(
             val result = if (!connection.isValid()) {
                 SendState.NO_CONNECTION
             } else {
-                when (sender.send(_state.value.layout.copy(connection = connection))) {
+                when (sender.send(_state.value.config.copy(connection = connection))) {
                     SendResult.DELIVERED -> SendState.DELIVERED
                     SendResult.QUEUED -> SendState.QUEUED
                     SendResult.FAILED -> SendState.FAILED
@@ -161,10 +182,17 @@ class EditorViewModel(
         }
     }
 
+    private fun editTile(selectedRow: Int? = _state.value.selectedRow, transform: (TileConfig) -> TileConfig) {
+        val current = _state.value
+        save(LayoutEdits.updateTile(current.config, current.selectedTile, transform), current.selectedTile, selectedRow)
+    }
+
     // Değişiklik anında kaydedilir; gönderim durumu sıfırlanır (gönderilen düzen artık eski).
-    private fun update(layout: TileConfig, editing: EditTarget? = _state.value.editing) {
-        _state.update { it.copy(layout = layout, editing = editing, sendState = SendState.IDLE) }
-        viewModelScope.launch { layoutStore.save(layout) }
+    private fun save(config: AppConfig, selectedTile: Int, selectedRow: Int?) {
+        _state.update {
+            it.copy(config = config, selectedTile = selectedTile, selectedRow = selectedRow, sendState = SendState.IDLE)
+        }
+        viewModelScope.launch { layoutStore.save(config) }
     }
 
     private fun Connection.isValid() = ConnectionValidation.of(internalUrl, externalUrl, token).isValid

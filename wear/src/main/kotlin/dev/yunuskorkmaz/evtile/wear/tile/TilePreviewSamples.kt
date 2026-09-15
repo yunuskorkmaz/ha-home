@@ -1,60 +1,63 @@
 package dev.yunuskorkmaz.evtile.wear.tile
 
+import dev.yunuskorkmaz.evtile.shared.config.BigValueRow
 import dev.yunuskorkmaz.evtile.shared.config.ButtonItem
-import dev.yunuskorkmaz.evtile.shared.config.Connection
-import dev.yunuskorkmaz.evtile.shared.config.FooterItem
-import dev.yunuskorkmaz.evtile.shared.config.FooterMode
-import dev.yunuskorkmaz.evtile.shared.config.HeaderItem
+import dev.yunuskorkmaz.evtile.shared.config.ButtonRow
+import dev.yunuskorkmaz.evtile.shared.config.TextMode
+import dev.yunuskorkmaz.evtile.shared.config.TextRow
 import dev.yunuskorkmaz.evtile.shared.config.TileConfig
+import dev.yunuskorkmaz.evtile.shared.config.TitleRow
+import dev.yunuskorkmaz.evtile.shared.config.ValueItem
+import dev.yunuskorkmaz.evtile.shared.config.ValueRow
+import dev.yunuskorkmaz.evtile.shared.config.entityIds
 import dev.yunuskorkmaz.evtile.shared.tile.EntityValue
 import java.time.OffsetDateTime
 import java.time.format.DateTimeFormatter
 import kotlin.math.absoluteValue
 
-// Yalnızca önizleme ve debug için örnek config. Uygulama akışı entity id'lerini
+// Yalnızca önizleme ve debug için örnek düzenler. Uygulama akışı entity id'lerini
 // her zaman telefondan gelen config'ten alır.
 object TilePreviewSamples {
 
-    private val headerItems = listOf(
-        HeaderItem("sensor.living_room_temperature", "Salon"),
-        HeaderItem("sensor.living_room_humidity", "Nem", decimals = 0),
+    val climateAndButtons = TileConfig(
+        rows = listOf(
+            ValueRow("Salon", listOf(ValueItem("sensor.living_temperature"), ValueItem("sensor.living_humidity", 0))),
+            ValueRow("Yatak", listOf(ValueItem("sensor.bedroom_temperature"), ValueItem("sensor.bedroom_humidity", 0))),
+            ButtonRow(listOf(ButtonItem("light.kitchen", "Mutfak"), ButtonItem("light.floor", "Lambader"), ButtonItem("scene.movie", "Film"))),
+            TextRow("binary_sensor.front_door", TextMode.LAST_CHANGED, "Kapı "),
+        ),
     )
 
-    private val buttonItems = listOf(
-        ButtonItem("light.kitchen", "Mutfak"),
-        ButtonItem("light.living_room", "Salon"),
-        ButtonItem("switch.coffee", "Kahve"),
-        ButtonItem("cover.garage", "Garaj"),
-        ButtonItem("scene.movie", "Film"),
-        ButtonItem("sensor.power", "Güç"),
+    val lights = TileConfig(
+        rows = listOf(
+            TitleRow("Işıklar"),
+            ButtonRow(listOf(ButtonItem("light.kitchen", "Mutfak"), ButtonItem("light.floor", "Lambader"), ButtonItem("light.hall", "Hol"))),
+            ButtonRow(listOf(ButtonItem("light.bedroom", "Yatak"), ButtonItem("light.study", "Çalışma"), ButtonItem("switch.coffee", "Kahve"))),
+        ),
     )
 
-    fun config(
-        header: Int = 2,
-        buttons: Int = 6,
-        footer: Boolean = true,
-        connection: Connection = Connection("", "", ""),
-    ): TileConfig = TileConfig(
-        connection = connection,
-        header = headerItems.take(header),
-        buttons = buttonItems.take(buttons),
-        footer = if (footer) FooterItem("binary_sensor.front_door", FooterMode.LAST_CHANGED, "Kapı ") else null,
+    val outdoor = TileConfig(
+        rows = listOf(
+            TitleRow("Dışarısı"),
+            BigValueRow("Sıcaklık", ValueItem("sensor.outdoor_temperature")),
+            ValueRow("", listOf(ValueItem("sensor.outdoor_humidity", 0), ValueItem("sensor.wind_speed", 0))),
+            TextRow("sensor.weather_condition", TextMode.STATE),
+        ),
     )
 
-    // Önizleme için entity id'sine göre sabit sahte değerler.
-    fun values(config: TileConfig): Map<String, EntityValue> = buildMap {
-        for (item in config.header) {
-            val tenths = item.entityId.hashCode().absoluteValue % 400
-            put(item.entityId, EntityValue(state = (tenths / 10.0).toString()))
-        }
-        config.buttons.forEachIndexed { index, item ->
-            put(item.entityId, EntityValue(state = if (index % 2 == 0) "on" else "off"))
-        }
-        config.footer?.let { footer ->
-            val changed = OffsetDateTime.now().minusMinutes(FOOTER_MINUTES_AGO)
-            put(footer.entityId, EntityValue("off", lastChanged = changed.format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)))
+    // Entity id'sine göre sabit sahte değerler.
+    fun values(tile: TileConfig): Map<String, EntityValue> = tile.entityIds.associateWith { id ->
+        val seed = id.hashCode().absoluteValue
+        when {
+            id.contains("temperature") -> EntityValue(((seed % 150) / 10.0 + 15).toString(), "°C")
+            id.contains("humidity") -> EntityValue((seed % 60 + 30).toString(), "%")
+            id.contains("wind") -> EntityValue((seed % 30).toString(), "km/h")
+            id.contains("condition") -> EntityValue("Parçalı bulutlu")
+            id.startsWith("binary_sensor.") -> EntityValue(
+                "off",
+                lastChanged = OffsetDateTime.now().minusMinutes(12).format(DateTimeFormatter.ISO_OFFSET_DATE_TIME),
+            )
+            else -> EntityValue(if (seed % 2 == 0) "on" else "off")
         }
     }
-
-    private const val FOOTER_MINUTES_AGO = 12L
 }

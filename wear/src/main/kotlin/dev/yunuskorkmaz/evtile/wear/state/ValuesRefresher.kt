@@ -1,6 +1,7 @@
 package dev.yunuskorkmaz.evtile.wear.state
 
 import android.util.Log
+import dev.yunuskorkmaz.evtile.shared.config.Connection
 import dev.yunuskorkmaz.evtile.shared.config.TileConfig
 import dev.yunuskorkmaz.evtile.shared.ha.HaClient
 import dev.yunuskorkmaz.evtile.shared.ha.HaResult
@@ -11,12 +12,12 @@ import dev.yunuskorkmaz.evtile.wear.net.WearHttp
 // Config'teki entity'leri tek template çağrısıyla okur ve önbelleğe yazar.
 class ValuesRefresher(private val store: TileStateStore) {
 
-    // config token'lı olmalı. Başarısızsa null; önbellek değişmez.
-    suspend fun refresh(config: TileConfig): Map<String, EntityValue>? {
-        val ids = StateTemplate.entityIds(config)
-        if (ids.isEmpty() || config.connection.token.isEmpty()) return null
+    // connection token'lı olmalı. Başarısızsa null; önbellek değişmez.
+    suspend fun refresh(connection: Connection, tile: TileConfig): Map<String, EntityValue>? {
+        val ids = StateTemplate.entityIds(tile)
+        if (ids.isEmpty() || connection.token.isEmpty()) return null
 
-        val client = HaClient(config.connection, store.addressPreference, WearHttp.client)
+        val client = HaClient(connection, store.addressPreference, WearHttp.client)
         return when (val result = client.renderTemplate(StateTemplate.build(ids))) {
             is HaResult.Failure -> {
                 Log.w(TAG, "Değerler okunamadı: ${result.error}")

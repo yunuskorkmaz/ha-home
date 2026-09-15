@@ -1,6 +1,7 @@
 package dev.yunuskorkmaz.evtile.wear.state
 
 import dev.yunuskorkmaz.evtile.shared.ha.AddressKind
+import dev.yunuskorkmaz.evtile.shared.tile.EntityValue
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -11,15 +12,20 @@ class StateRulesTest {
 
     private val now = 1_000_000_000L
 
+    private fun cache(vararg entries: Pair<String, Long>) =
+        CachedValues(entries.associate { (id, at) -> id to CachedEntity(EntityValue("on"), at) })
+
     @Test
-    fun `values are fresh for sixty seconds`() {
-        assertFalse(StateRules.isFresh(null, now))
-        assertTrue(StateRules.isFresh(CachedValues(now - 59_000, emptyMap()), now))
-        assertFalse(StateRules.isFresh(CachedValues(now - 60_000, emptyMap()), now))
-        // İnvalidate edilmiş önbellek (fetchedAt = 0)
-        assertFalse(StateRules.isFresh(CachedValues(0, emptyMap()), now))
-        // Saat geri alınmışsa taze sayılmaz
-        assertFalse(StateRules.isFresh(CachedValues(now + 5_000, emptyMap()), now))
+    fun `values are fresh for sixty seconds per entity`() {
+        val ids = listOf("light.a", "sensor.b")
+        assertFalse(StateRules.isFresh(null, ids, now))
+        assertTrue(StateRules.isFresh(cache("light.a" to now - 59_000, "sensor.b" to now - 1_000), ids, now))
+        assertFalse(StateRules.isFresh(cache("light.a" to now - 60_000, "sensor.b" to now), ids, now))
+        // Entity önbellekte yok (başka tile'ın yenilemesi bu tile'ı taze saydırmaz)
+        assertFalse(StateRules.isFresh(cache("light.a" to now), ids, now))
+        // İnvalidate edilmiş (fetchedAt = 0) ve saat geri alınmış
+        assertFalse(StateRules.isFresh(cache("light.a" to 0, "sensor.b" to now), ids, now))
+        assertFalse(StateRules.isFresh(cache("light.a" to now + 5_000, "sensor.b" to now), ids, now))
     }
 
     @Test

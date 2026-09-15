@@ -2,8 +2,12 @@
 
 ## Özet
 
-Saatte tek bir tile: üstte sensör değerleri, ortada dokunmatik aksiyon
-düğmeleri, altta bir durum satırı. İçeriğin tamamı telefondan
+> **Düzen v2 (§7) §1'deki header/düğmeler/footer modelinin, §2.2-2.3'teki
+> editörün ve §3.3'teki çizimin yerini alır.** Bu bölümler v1'in kaydı
+> olarak duruyor; çelişki varsa §7 geçerli.
+
+Saatte tile(lar): sensör değerleri, dokunmatik aksiyon düğmeleri ve durum
+satırları. İçeriğin tamamı telefondan
 yapılandırılır — hangi entity nerede görünecek, ne yazacak, kaç düğme
 olacak. Saate yeniden derleme yüklemeden değiştirilebilmeli.
 
@@ -324,3 +328,157 @@ Her adım tek oturumda bitecek büyüklükte.
   deprecated; şifreli depo Tink ile (§1.2).
 - Emülatörde Data Layer için telefon emülatörü ile saat emülatörünün
   eşleştirilmesi gerekir; bu sancılıdır, 4. adımı gerçek cihazlarda yap.
+
+---
+
+## 7. Düzen v2: satır tabanlı, çoklu tile
+
+v1'in sabit kalıbı (2 header + 6 düğme + footer) yetmedi: bir cihazın
+sıcaklık ve nemini tek etiketle göstermek ya da iki odanın iklimini
+aynı anda vermek mümkün değildi. v2'de tile istenen sırada satırlardan
+oluşur ve 3 tile'a kadar çıkılır.
+
+### 7.1 Model
+
+```kotlin
+@Serializable
+data class AppConfig(
+    val version: Int = 2,
+    val connection: Connection,
+    val tiles: List<TileConfig>,          // 1-3; sıra = saatteki "Ev", "Ev 2", "Ev 3"
+    val refreshMinutes: Int = 15,
+)
+
+@Serializable
+data class TileConfig(
+    val rows: List<TileRow> = emptyList(),
+    val accentColor: String = "#854F0B",
+)
+
+@Serializable
+sealed interface TileRow
+
+@Serializable @SerialName("values")
+data class ValueRow(
+    val label: String = "",               // boşsa değerler ortalanır
+    val values: List<ValueItem>,          // 1-3
+) : TileRow
+
+@Serializable
+data class ValueItem(
+    val entityId: String,
+    val decimals: Int = 1,
+    val unit: UnitStyle = UnitStyle.SHORT,
+)
+
+enum class UnitStyle { FULL, SHORT, NONE }   // "25.4 °C" / "25.4°" / "25.4"
+
+@Serializable @SerialName("buttons")
+data class ButtonRow(val buttons: List<ButtonItem>) : TileRow   // 1-3
+
+@Serializable @SerialName("big_value")
+data class BigValueRow(val label: String = "", val value: ValueItem) : TileRow
+
+@Serializable @SerialName("title")
+data class TitleRow(val text: String = "") : TileRow
+
+@Serializable @SerialName("text")
+data class TextRow(
+    val entityId: String,
+    val mode: FooterMode = FooterMode.LAST_CHANGED,
+    val prefix: String = "",
+) : TileRow
+```
+
+- JSON'da satır tipi `"type"` alanıyla ayırt edilir.
+- `entityId` boş olabilir: şablondan gelen, henüz doldurulmamış yer.
+  Saat boş öğeleri atlar, tamamen boş satırı çizmez.
+- Kısa birim: `°C`/`°F` → `°`, `%` boşluksuz yapışır, diğer birimler
+  boşluklu kalır.
+- v1 config (header/buttons/footer) okunurken v2'ye çevrilir: her
+  header öğesi kendi etiketiyle bir değer satırı, düğmeler 3'erli düğme
+  satırları (4 düğme → 2+2), footer bir metin satırı olur. Saatteki ve
+  telefondaki kayıtlı v1 veri kaybolmaz.
+
+### 7.2 Saatte çizim
+
+- Satırlar üstten alta çizilir, yığın dikeyde ortalanır; yuvarlak ekrana
+  sığdırma §3.3'teki kurallarla (düğme 56→48dp, 20dp'ye kadar aşağı
+  kaydırma) genelleştirilir.
+- Değer satırı tek satır: solda küçük gri etiket, yanında kalın değerler.
+  Değerler önceliklidir: etiket, değerlerin tahmini genişliğinden kalan
+  alana sığdırılır ("…"), yer kalmazsa çizilmez.
+- Büyük değer: 28sp değer, altında etiket. Başlık: 15sp kalın metin.
+- Hâlâ sığmayan satırlar alttan başlayarak gizlenir; telefon önizlemesi
+  aynı hesabı kullandığı için editör bunu "saate sığmıyor" diye gösterir.
+- Her tile ayrı bir `TileService` (`Ev`, `Ev 2`, `Ev 3`); tanımlanmamış
+  tile "Telefondan ayarlayın" gösterir. Değer önbelleği ve optimistik
+  durum tile'lar arasında paylaşılır (aynı entity iki tile'da olabilir).
+- Tıklama kimliği satır ve düğme sırasını taşır: `row:<satır>:<düğme>`.
+
+### 7.3 Telefonda editör
+
+- Üstte tile sekmeleri (Ev / Ev 2 / Ev 3, ekle-sil).
+- Büyük önizleme; önizlemedeki satıra dokunulunca o satır seçilir ve
+  altta ayar paneli açılır: öğe ekle/çıkar, entity değiştir, etiket,
+  ondalık, birim biçimi, aksiyon, yukarı/aşağı taşı, satırı sil.
+- "Satır ekle": başlık / değerler / büyük değer / düğmeler / metin.
+- Önizlemenin altında satır çipleri; saate sığmayan satırlar ⚠ ile
+  işaretlenir ve panelde uyarı çıkar. Metni kesilebilecek satır için de
+  uyarı gösterilir.
+- Entity seçilince: değer için "%" ve tam sayılarda ondalık 0 önerilir;
+  düğme etiketi entity adından, sığmazsa sondan kelime düşülerek önerilir.
+- **Hazır şablonlar**: yeni tile ya da mevcut tile'ı değiştirmek için;
+  şablon boş entity yerleri olan satırlar üretir, kullanıcı doldurur.
+  Liste §7.5'te.
+- **Cihaza göre ekleme**: entity yerine HA cihazı seçilir. Cihazın
+  sensörleri (sıcaklık, nem vb.) tek değer satırına, aksiyon alan
+  entity'leri düğme satırına önerilir. Satır etiketi alan (area) adından,
+  yoksa cihaz adından gelir. Cihaz ve alan bilgisi REST'te olmadığı için
+  telefonda tek `POST /api/template` ile alınır (`device_id()`,
+  `device_attr()`, `area_name()`, `device_class`).
+
+### 7.4 Görev sırası (v2)
+
+9. adımdan önce yapılır:
+
+- **v2-1 `:shared`**: model, JSON ayırıcı, v1→v2 çeviri, kısa birim,
+  satır içeriği (`TileContent` v2), genelleştirilmiş yerleşim hesabı.
+  Birim testleriyle.
+- **v2-2 `:wear`**: satır çizimi, 3 `TileService`, tıklama kimliği,
+  debug alıcısı. Emülatörde sahte sunucuyla doğrulama.
+- **v2-3 `:mobile` editör**: tile sekmeleri, önizlemeden seçim, satır
+  paneli, satır ekleme, şablonlar, birim biçimi.
+- **v2-4 Cihaza göre ekleme**: cihaz/alan template sorgusu ve öneri.
+- **v2-5 Gerçek cihaz testi**, sonra 9. adım.
+
+### 7.5 Hazır şablonlar
+
+Google'ın tile düzen rehberi (düğme ağırlıklı / 3 sütuna kadar bilgi /
+tek metrik), HA dashboard'larındaki oda kartı kalıbı ("Salon 25° | 36%")
+ve HA resmi Wear OS tile'larının sınırları incelenerek seçildi. Hepsi
+226dp saate tüm satırlarıyla sığar (birim testi var).
+
+| Şablon | Satırlar |
+|---|---|
+| Oda özeti | Başlık + Değerler(2) + Düğmeler(3) + Metin |
+| Evin iklimi | Değerler(2) × 3 (Salon/Yatak/Mutfak) |
+| İklim ve düğmeler | Değerler(2) × 2 + Düğmeler(3) + Metin |
+| Işıklar ve sahneler | Başlık + Düğmeler(3) × 2 |
+| Dışarısı | Başlık + Büyük değer + Değerler(2) + Metin(durum) |
+| Güvenlik | Metin("Kapı ") + Metin("Alarm ", durum) + Düğmeler(2) |
+| Perde / garaj | Başlık + Metin(durum) + Düğmeler(3) |
+| Tek sensör | Büyük değer + Metin |
+| Boş | — |
+
+Sonraya bırakılanlar (araştırmada öne çıktı, ek iş gerektiriyor):
+- İlerleme halkası (Arc) ile tek metrik (enerji hedefi, pil).
+- Kenar düğmesi (`primaryLayout` `bottomSlot`, ör. "Hepsini kapat").
+- Değer yanında simge (resource gerekir).
+- Termostat +/- (sayısal servis çağrısı: `climate.set_temperature`).
+- Sayaç başlığı ("3 ışık açık"; template ifadesi).
+
+Yapılmayacaklar: geçmiş grafiği ve kaydırıcı (serbest çizim yok),
+satır başına 4+ öğe (48dp dokunma hedefiyle sığmaz), kaydırılabilir
+liste (tile'da kaydırma yok).
+

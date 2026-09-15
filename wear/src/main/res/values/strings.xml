@@ -2,6 +2,8 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:locale="tr">
     <string name="app_name">Ev Tile</string>
     <string name="tile_label">Ev</string>
+    <string name="tile_label_2">Ev 2</string>
+    <string name="tile_label_3">Ev 3</string>
     <string name="tile_not_configured">Telefondan ayarlayın</string>
     <string name="tile_empty_layout">Düzen boş; telefondan entity ekleyin</string>
 </resources>

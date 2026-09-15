@@ -1,5 +1,6 @@
 package dev.yunuskorkmaz.evtile.shared.tile
 
+import dev.yunuskorkmaz.evtile.shared.config.UnitStyle
 import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -14,7 +15,7 @@ class ValueFormatter(
     private val now: () -> ZonedDateTime = { ZonedDateTime.now(zone) },
 ) {
 
-    fun headerValue(value: EntityValue?, decimals: Int, showUnit: Boolean): String {
+    fun value(value: EntityValue?, decimals: Int, unitStyle: UnitStyle): String {
         val state = value?.state?.takeUnless { it in MISSING_STATES } ?: return MISSING
         val number = state.toDoubleOrNull()
         val text = if (number != null) {
@@ -22,8 +23,19 @@ class ValueFormatter(
         } else {
             state
         }
-        val unit = value.unit?.takeIf { showUnit && it.isNotBlank() } ?: return text
-        return "$text $unit"
+        val unit = value.unit?.trim()?.takeIf { it.isNotEmpty() } ?: return text
+        return when (unitStyle) {
+            UnitStyle.NONE -> text
+            UnitStyle.FULL -> "$text $unit"
+            UnitStyle.SHORT -> text + shortUnit(unit)
+        }
+    }
+
+    // "°C"/"°F" → "°", "%" yapışık; diğer birimler boşluklu kalır ("120 W").
+    private fun shortUnit(unit: String): String = when {
+        unit.startsWith("°") -> "°"
+        unit == "%" -> "%"
+        else -> " $unit"
     }
 
     fun stateText(value: EntityValue?): String =

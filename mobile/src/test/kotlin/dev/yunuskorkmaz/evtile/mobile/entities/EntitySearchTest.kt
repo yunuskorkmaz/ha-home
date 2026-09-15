@@ -33,13 +33,13 @@ class EntitySearchTest {
         val byId = EntitySearch.groups(all, "LIGHT floor", EntitySlot.BUTTON).flatMap { it.entities }.map { it.entityId }
         assertEquals(listOf("light.floor"), byId)
 
-        val kapi = EntitySearch.groups(all, "KAPI", EntitySlot.FOOTER).flatMap { it.entities }.map { it.entityId }.toSet()
+        val kapi = EntitySearch.groups(all, "KAPI", EntitySlot.TEXT).flatMap { it.entities }.map { it.entityId }.toSet()
         assertEquals(setOf("binary_sensor.door", "lock.front"), kapi)
     }
 
     @Test
-    fun `header slot puts sensors first and numeric sensors on top`() {
-        val groups = EntitySearch.groups(all, "", EntitySlot.HEADER)
+    fun `value slot puts sensors first and numeric sensors on top`() {
+        val groups = EntitySearch.groups(all, "", EntitySlot.VALUE)
         assertEquals("sensor", groups.first().domain)
         assertEquals(listOf("sensor.living_temp", "sensor.power_status"), groups.first().entities.map { it.entityId })
     }

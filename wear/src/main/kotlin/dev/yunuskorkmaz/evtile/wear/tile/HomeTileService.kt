@@ -14,14 +14,15 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.guava.future
 
 // Yalnızca tile yaşam döngüsü. İstek işi TileRequestHandler'da, layout TileLayout.kt'te.
-// Scope servisin ömrüne bağlı; istekler arası state burada tutulmaz.
-class HomeTileService : TileService() {
+// Her tile ayrı servis sınıfıdır (tile listesinde "Ev", "Ev 2", "Ev 3");
+// hangi düzeni çizeceğini tileIndex belirler.
+abstract class BaseHomeTileService(private val tileIndex: Int) : TileService() {
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     override fun onTileRequest(requestParams: TileRequest): ListenableFuture<Tile> =
         serviceScope.future {
-            val response = TileRequestHandler(this@HomeTileService).handle(
+            val response = TileRequestHandler(this@BaseHomeTileService, tileIndex).handle(
                 device = requestParams.deviceConfiguration,
                 lastClickableId = requestParams.currentState.lastClickableId,
             )
@@ -47,4 +48,15 @@ class HomeTileService : TileService() {
     private companion object {
         const val RESOURCES_VERSION = "1"
     }
+}
+
+class HomeTileService : BaseHomeTileService(0)
+
+class HomeTile2Service : BaseHomeTileService(1)
+
+class HomeTile3Service : BaseHomeTileService(2)
+
+object HomeTileServices {
+    // AppConfig.MAX_TILES ile aynı sayıda; manifestte de üçü tanımlı.
+    val all = listOf(HomeTileService::class.java, HomeTile2Service::class.java, HomeTile3Service::class.java)
 }
