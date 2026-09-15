@@ -65,6 +65,7 @@ import dev.yunuskorkmaz.evtile.shared.tile.TileGeometryFitter
 fun EditorScreen(
     viewModel: EditorViewModel,
     onOpenConnection: () -> Unit,
+    onAddFromDevice: () -> Unit,
     onPickEntity: (PickTarget, EntitySlot) -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -117,7 +118,7 @@ fun EditorScreen(
                 EntitiesStatus(state.entities, onOpenConnection, viewModel::onRefreshEntities)
 
                 Row(horizontalArrangement = Arrangement.spacedBy(Dimens.inlineSpacing), modifier = Modifier.fillMaxWidth()) {
-                    AddRowButton(Modifier.weight(1f), viewModel::onAddRow)
+                    AddRowButton(Modifier.weight(1f), viewModel::onAddRow, onAddFromDevice)
                     OutlinedButton(onClick = { templateSheet = TemplateMode.REPLACE }, modifier = Modifier.weight(1f)) {
                         Text(stringResource(R.string.editor_templates))
                     }
@@ -213,13 +214,18 @@ fun tileName(index: Int): String =
     if (index == 0) stringResource(R.string.tile_name_first) else stringResource(R.string.tile_name_numbered, index + 1)
 
 @Composable
-private fun AddRowButton(modifier: Modifier, onAdd: (RowType) -> Unit) {
+private fun AddRowButton(modifier: Modifier, onAdd: (RowType) -> Unit, onAddFromDevice: () -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     Box(modifier) {
         OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.editor_add_row))
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            DropdownMenuItem(text = { Text(stringResource(R.string.editor_add_from_device)) }, onClick = {
+                onAddFromDevice()
+                expanded = false
+            })
+            HorizontalDivider()
             RowType.entries.forEach { type ->
                 DropdownMenuItem(text = { Text(stringResource(rowTypeName(type))) }, onClick = {
                     onAdd(type)

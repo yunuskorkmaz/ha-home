@@ -19,11 +19,13 @@ import dev.yunuskorkmaz.evtile.mobile.editor.EditorScreen
 import dev.yunuskorkmaz.evtile.mobile.editor.EditorViewModel
 import dev.yunuskorkmaz.evtile.mobile.editor.LayoutRepository
 import dev.yunuskorkmaz.evtile.mobile.editor.PickTarget
+import dev.yunuskorkmaz.evtile.mobile.entities.DevicePickerScreen
 import dev.yunuskorkmaz.evtile.mobile.entities.EntityPickerScreen
+import dev.yunuskorkmaz.evtile.mobile.entities.HaDeviceSource
 import dev.yunuskorkmaz.evtile.mobile.entities.EntitySlot
 import dev.yunuskorkmaz.evtile.mobile.entities.HaEntitySource
 
-private enum class Route { EDITOR, CONNECTION, PICKER }
+private enum class Route { EDITOR, CONNECTION, PICKER, DEVICES }
 
 // Üç ekran: düzen editörü (başlangıç), bağlantı, entity seçici. ViewModel'ler
 // aktivite kapsamında; seçici editörün entity listesini ve düzenini kullanır.
@@ -41,6 +43,7 @@ fun AppNavigation(app: EvTileApp) {
                     layoutStore = LayoutRepository(app),
                     connectionStore = app.connectionRepository,
                     entitySource = HaEntitySource(app.httpClient),
+                    deviceSource = HaDeviceSource(app.httpClient),
                     sender = DataLayerConfigSender(app),
                 )
             }
@@ -53,11 +56,28 @@ fun AppNavigation(app: EvTileApp) {
             EditorScreen(
                 viewModel = editorViewModel,
                 onOpenConnection = { route = Route.CONNECTION },
+                onAddFromDevice = {
+                    editorViewModel.onLoadDevices()
+                    route = Route.DEVICES
+                },
                 onPickEntity = { target, slot ->
                     pickerTarget = listOf(target.tile, target.row, target.item)
                     pickerSlot = slot
                     route = Route.PICKER
                 },
+            )
+        }
+        Route.DEVICES -> {
+            BackHandler { route = Route.EDITOR }
+            val editorState by editorViewModel.state.collectAsStateWithLifecycle()
+            DevicePickerScreen(
+                devices = editorState.devices,
+                onAdd = { rows ->
+                    editorViewModel.onAddRows(rows)
+                    route = Route.EDITOR
+                },
+                onBack = { route = Route.EDITOR },
+                onRetry = { editorViewModel.onLoadDevices(force = true) },
             )
         }
         Route.CONNECTION -> {

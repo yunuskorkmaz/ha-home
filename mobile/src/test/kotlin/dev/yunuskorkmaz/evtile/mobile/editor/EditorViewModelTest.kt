@@ -9,6 +9,7 @@ import dev.yunuskorkmaz.evtile.shared.config.TileConfig
 import dev.yunuskorkmaz.evtile.shared.config.TitleRow
 import dev.yunuskorkmaz.evtile.shared.config.ValueRow
 import dev.yunuskorkmaz.evtile.shared.ha.AddressKind
+import dev.yunuskorkmaz.evtile.shared.ha.DeviceCatalog
 import dev.yunuskorkmaz.evtile.shared.ha.EntityState
 import dev.yunuskorkmaz.evtile.shared.ha.HaError
 import dev.yunuskorkmaz.evtile.shared.ha.HaResult
@@ -59,7 +60,11 @@ class EditorViewModelTest {
         connection: Connection = valid,
         entities: HaResult<List<EntityState>> = HaResult.Success(listOf(lamp), AddressKind.INTERNAL),
         sent: MutableList<AppConfig> = mutableListOf(),
-    ) = EditorViewModel(store, FakeConnectionStore(connection), { entities }, { sent += it; SendResult.DELIVERED })
+        links: HaResult<List<DeviceCatalog.EntityLink>> = HaResult.Success(
+            listOf(DeviceCatalog.EntityLink("light.floor", "d1", "Lambader", "Salon")),
+            AddressKind.INTERNAL,
+        ),
+    ) = EditorViewModel(store, FakeConnectionStore(connection), { entities }, { links }, { sent += it; SendResult.DELIVERED })
 
     @Test
     fun `add row selects it and saves`() = runTest(dispatcher) {
@@ -175,6 +180,34 @@ class EditorViewModelTest {
         failing.onShown()
         advanceUntilIdle()
         assertEquals(EntitiesState.Failed(HaError.Unauthorized), failing.state.value.entities)
+    }
+
+    @Test
+    fun `devices load after entities and rows from a device are appended`() = runTest(dispatcher) {
+        val vm = vm()
+        advanceUntilIdle()
+        vm.onAddRow(RowType.TITLE)
+
+        vm.onLoadDevices()
+        advanceUntilIdle()
+
+        val devices = (vm.state.value.devices as DevicesState.Loaded).devices
+        assertEquals("Salon", devices.single().area)
+
+        vm.onAddRows(listOf(ValueRow("Salon"), ButtonRow()))
+        assertEquals(3, vm.state.value.tile.rows.size)
+        assertEquals(1, vm.state.value.selectedRow)
+    }
+
+    @Test
+    fun `device load failure is reported`() = runTest(dispatcher) {
+        val vm = vm(links = HaResult.Failure(HaError.InvalidResponse))
+        advanceUntilIdle()
+
+        vm.onLoadDevices()
+        advanceUntilIdle()
+
+        assertEquals(DevicesState.Failed(HaError.InvalidResponse), vm.state.value.devices)
     }
 
     @Test

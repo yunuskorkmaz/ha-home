@@ -34,6 +34,19 @@
     <string name="editor_selected">seçili</string>
 
     <string name="editor_templates">Şablonlar</string>
+    <string name="editor_add_from_device">Cihazdan ekle…</string>
+    <string name="devices_title">Cihazdan ekle</string>
+    <string name="devices_search">Ara (cihaz veya alan adı)</string>
+    <string name="devices_loading">Cihazlar alınıyor…</string>
+    <string name="devices_failed">Cihazlar alınamadı: %1$s</string>
+    <string name="devices_values_section">Değer satırına (en fazla 3)</string>
+    <string name="devices_buttons_section">Düğme satırına (en fazla 3)</string>
+    <string name="devices_nothing_usable">Bu cihazda gösterilebilecek sayısal değer ya da aksiyon alan entity yok.</string>
+    <string name="devices_add_rows">Satırları ekle</string>
+    <plurals name="devices_entity_count">
+        <item quantity="one">%1$d entity</item>
+        <item quantity="other">%1$d entity</item>
+    </plurals>
     <string name="editor_add_row">Satır ekle</string>
     <string name="editor_add_tile">+ Tile</string>
     <string name="editor_remove_tile">Tile %1$d\'i sil</string>

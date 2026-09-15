@@ -6,11 +6,14 @@ import dev.yunuskorkmaz.evtile.mobile.connection.ConnectionStore
 import dev.yunuskorkmaz.evtile.mobile.connection.ConnectionValidation
 import dev.yunuskorkmaz.evtile.mobile.datalayer.ConfigSender
 import dev.yunuskorkmaz.evtile.mobile.datalayer.SendResult
+import dev.yunuskorkmaz.evtile.mobile.entities.DeviceSource
 import dev.yunuskorkmaz.evtile.mobile.entities.EntitySource
 import dev.yunuskorkmaz.evtile.shared.config.AppConfig
 import dev.yunuskorkmaz.evtile.shared.config.Connection
 import dev.yunuskorkmaz.evtile.shared.config.TileConfig
 import dev.yunuskorkmaz.evtile.shared.config.TileRow
+import dev.yunuskorkmaz.evtile.shared.ha.Device
+import dev.yunuskorkmaz.evtile.shared.ha.DeviceCatalog
 import dev.yunuskorkmaz.evtile.shared.ha.EntityState
 import dev.yunuskorkmaz.evtile.shared.ha.HaError
 import dev.yunuskorkmaz.evtile.shared.ha.HaResult
@@ -29,6 +32,13 @@ sealed interface EntitiesState {
     data class Failed(val error: HaError) : EntitiesState
 }
 
+sealed interface DevicesState {
+    data object Idle : DevicesState
+    data object Loading : DevicesState
+    data class Loaded(val devices: List<Device>) : DevicesState
+    data class Failed(val error: HaError) : DevicesState
+}
+
 enum class SendState { IDLE, SENDING, DELIVERED, QUEUED, FAILED, NO_CONNECTION }
 
 data class EditorUiState(
@@ -38,6 +48,8 @@ data class EditorUiState(
     // Paneli açık satır (seçili tile içinde).
     val selectedRow: Int? = null,
     val entities: EntitiesState = EntitiesState.Loading,
+    // Cihaz listesi yalnızca "Cihazdan ekle" açılınca çekilir.
+    val devices: DevicesState = DevicesState.Idle,
     val sendState: SendState = SendState.IDLE,
 ) {
     val tile: TileConfig
@@ -59,6 +71,7 @@ class EditorViewModel(
     private val layoutStore: LayoutStore,
     private val connectionStore: ConnectionStore,
     private val entitySource: EntitySource,
+    private val deviceSource: DeviceSource,
     private val sender: ConfigSender,
 ) : ViewModel() {
 
@@ -105,6 +118,42 @@ class EditorViewModel(
             }
             _state.update { it.copy(entities = result) }
         }
+    }
+
+    // --- Cihazlar
+
+    // Entity listesi gerektiğinden önce onu, sonra cihaz bağlantılarını ister.
+    fun onLoadDevices(force: Boolean = false) {
+        val current = _state.value
+        if (!force && (current.devices is DevicesState.Loaded || current.devices is DevicesState.Loading)) return
+        _state.update { it.copy(devices = DevicesState.Loading) }
+        viewModelScope.launch {
+            val connection = connectionStore.load()
+            if (!connection.isValid()) {
+                _state.update { it.copy(devices = DevicesState.Failed(HaError.NotConfigured)) }
+                return@launch
+            }
+            val states = (_state.value.entities as? EntitiesState.Loaded)?.entities
+                ?: when (val outcome = entitySource.load(connection)) {
+                    is HaResult.Success -> outcome.value.also { list -> _state.update { it.copy(entities = EntitiesState.Loaded(list)) } }
+                    is HaResult.Failure -> {
+                        _state.update { it.copy(devices = DevicesState.Failed(outcome.error)) }
+                        return@launch
+                    }
+                }
+            val devices = when (val outcome = deviceSource.load(connection)) {
+                is HaResult.Success -> DevicesState.Loaded(DeviceCatalog.devices(outcome.value, states))
+                is HaResult.Failure -> DevicesState.Failed(outcome.error)
+            }
+            _state.update { it.copy(devices = devices) }
+        }
+    }
+
+    // Cihazdan üretilen satırlar seçili tile'ın sonuna eklenir; ilki seçilir.
+    fun onAddRows(rows: List<TileRow>) {
+        if (rows.isEmpty()) return
+        val firstNew = _state.value.tile.rows.size
+        editTile(selectedRow = firstNew) { tile -> rows.fold(tile) { acc, row -> LayoutEdits.addRow(acc, row) } }
     }
 
     // --- Tile'lar

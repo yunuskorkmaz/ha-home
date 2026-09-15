@@ -89,6 +89,9 @@ değişince iki taraf birlikte değişir. Etiket sığma sınırları
 (`TileConfig.LABEL_MAX_*`) saatte ölçülmüştür; yazı boyutu değişirse
 yeniden ölçülmeli.
 
+Telefonda cihaz/alan bilgisi `DeviceCatalog` (tek template çağrısı),
+öneri `DeviceSuggestion` (`:mobile`) ile üretilir.
+
 `:shared` giriş noktaları: `ConfigJson` (config ↔ JSON, token'sız dışa
 aktarma), `HaClient` (REST + iç/dış fallback, sonuç `HaResult`),
 `AddressPreference` (hatırlanan adres; saatte DataStore'lu uygulaması

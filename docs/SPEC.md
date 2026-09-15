@@ -431,12 +431,22 @@ data class TextRow(
 - **Hazır şablonlar**: yeni tile ya da mevcut tile'ı değiştirmek için;
   şablon boş entity yerleri olan satırlar üretir, kullanıcı doldurur.
   Liste §7.5'te.
-- **Cihaza göre ekleme**: entity yerine HA cihazı seçilir. Cihazın
-  sensörleri (sıcaklık, nem vb.) tek değer satırına, aksiyon alan
-  entity'leri düğme satırına önerilir. Satır etiketi alan (area) adından,
-  yoksa cihaz adından gelir. Cihaz ve alan bilgisi REST'te olmadığı için
-  telefonda tek `POST /api/template` ile alınır (`device_id()`,
-  `device_attr()`, `area_name()`, `device_class`).
+- **Cihaza göre ekleme** ("Satır ekle" → "Cihazdan ekle…"): entity yerine
+  HA cihazı seçilir, alttaki sayfada değer ve düğme olarak eklenecek
+  entity'ler işaretlenir (her biri en fazla 3), onayda satırlar tile'ın
+  sonuna eklenir.
+  - Cihaz ve alan bilgisi REST'te olmadığı için telefonda tek
+    `POST /api/template` ile alınır (`DeviceCatalog.TEMPLATE`:
+    `device_id()`, `device_attr()`, `area_name()`, `device_class`).
+    Gerçek HA'da doğrulandı.
+  - Ön seçim: sıcaklık, nem, CO₂, güç sensörleri; ışık/fan/perde ya da adı
+    cihazla aynı olan ana entity. Aç/kapa cihazında ayar değerleri
+    (`number`, sinyal gücü) ön seçili gelmez.
+  - Satır etiketi alan adı, yoksa cihaz adı (9 karakteri aşarsa ilk
+    kelime). Entity adlarından cihaz adı öneki atılır ("… Nem" → "Nem").
+  - Adı adres olan cihazlar ("0x14c1…") entity adlarının ortak başıyla
+    gösterilir. Gösterilebilir değeri ya da aksiyonu olmayan cihazlar
+    listelenmez. Sıralama alan, sonra ad (Türkçe alfabe).
 
 ### 7.4 Görev sırası (v2)
 
@@ -449,7 +459,7 @@ data class TextRow(
   debug alıcısı. Emülatörde sahte sunucuyla doğrulama.
 - **v2-3 `:mobile` editör**: tile sekmeleri, önizlemeden seçim, satır
   paneli, satır ekleme, şablonlar, birim biçimi.
-- **v2-4 Cihaza göre ekleme**: cihaz/alan template sorgusu ve öneri.
+- **v2-4 Cihaza göre ekleme**: cihaz/alan template sorgusu ve öneri. (Tamam)
 - **v2-5 Gerçek cihaz testi**, sonra 9. adım.
 
 ### 7.5 Hazır şablonlar
