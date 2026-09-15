@@ -22,8 +22,8 @@ import kotlinx.coroutines.launch
 // Örnek düzen:
 //   adb shell am broadcast -n dev.yunuskorkmaz.evtile/.wear.debug.DebugConfigReceiver \
 //     --ei header 2 --ei buttons 6 --ez footer true
-// Gerçek entity'lerle (etiket = object id):
-//   ... --esa headerIds sensor.a,sensor.b --esa buttonIds light.x,switch.y
+// Gerçek entity'lerle (etiket = object id, ya da buttonLabels):
+//   ... --esa headerIds sensor.a,sensor.b --esa buttonIds light.x,switch.y --esa buttonLabels Mutfak,Kahve
 // Sahte bir test sunucusuna bağlanmak için (gerçek token buraya yazılmaz):
 //   ... --es internalUrl http://10.0.2.2:18123 --es token test-token
 class DebugConfigReceiver : BroadcastReceiver() {
@@ -44,7 +44,10 @@ class DebugConfigReceiver : BroadcastReceiver() {
                     config = config.copy(header = ids.map { HeaderItem(it, it.substringAfter('.')) })
                 }
                 intent.getStringArrayExtra("buttonIds")?.let { ids ->
-                    config = config.copy(buttons = ids.map { ButtonItem(it, it.substringAfter('.')) })
+                    val labels = intent.getStringArrayExtra("buttonLabels")
+                    config = config.copy(
+                        buttons = ids.mapIndexed { i, id -> ButtonItem(id, labels?.getOrNull(i) ?: id.substringAfter('.')) },
+                    )
                 }
                 val connection = intent.getStringExtra("token")?.let { token ->
                     Connection(

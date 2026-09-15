@@ -1,8 +1,8 @@
-package dev.yunuskorkmaz.evtile.wear.tile
+package dev.yunuskorkmaz.evtile.shared.tile
 
-// Tile ölçüleri (dp / sp). Yerleşim hesabı (TileGeometry) ve çizim
-// (TileLayout) aynı değerleri kullanır; biri değişirse ikisi birlikte değişir.
-object Dimens {
+// Tile ölçüleri (dp / sp). Saatteki çizim (TileLayout), telefondaki önizleme
+// ve yerleşim hesabı (TileGeometry) aynı değerleri kullanır.
+object TileDimens {
     // Dikdörtgen ekranda dış kenar boşluğu.
     const val EDGE_PADDING = 14f
 
@@ -17,8 +17,11 @@ object Dimens {
     const val BUTTON_CORNER = 14f
     const val BUTTON_GAP = 8f
     const val BUTTON_BORDER = 1f
-    const val BUTTON_LABEL_PADDING = 4f
-    const val BUTTON_LABEL_TEXT = 12f
+    const val BUTTON_LABEL_PADDING = 2f
+    const val BUTTON_LABEL_TEXT = 10f
+
+    // Uzun etiket ("Çalışma odası") iki satıra bölünür; tek kelime yine "…" ile kesilir.
+    const val BUTTON_LABEL_MAX_LINES = 2
 
     const val SECTION_GAP = 6f
 

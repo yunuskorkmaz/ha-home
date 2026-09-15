@@ -20,6 +20,12 @@ data class TileConfig(
     companion object {
         const val MAX_HEADER_ITEMS = 2
         const val MAX_BUTTONS = 6
+
+        // Saatte (226dp, 10-11sp) ölçülen sığma sınırları; aşan etiket "…" ile kesilir
+        // ya da kelime ortasından bölünür. Düğme etiketi en fazla iki satırdır.
+        const val LABEL_MAX_WORD_LENGTH = 9
+        const val BUTTON_LABEL_MAX_LENGTH = 16
+        const val HEADER_LABEL_MAX_LENGTH = 9
     }
 }
 

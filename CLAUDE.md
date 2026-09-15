@@ -56,8 +56,11 @@ $ANDROID_HOME/build-tools/36.0.0/apksigner verify --print-certs <apk> | grep SHA
 
 Birden fazla dosyaya yayılan uçtan uca akış:
 
-1. `:mobile` kullanıcıdan bağlantı + düzeni alır, `TileConfig` (`:shared`)
-   üretir, JSON olarak `DataClient.putDataItem` ile `/config` yoluna yazar.
+1. `:mobile`: bağlantı `ConnectionRepository`'de (token Tink), düzen
+   `LayoutRepository`'de (bağlantısız). Editör entity'leri `/api/states`
+   ile çeker; önizleme saatle aynı `TileContent` + `TileGeometryFitter` +
+   `TileDimens`/`TileTheme`'i (`:shared`) kullanır. "Saate gönder" düzen
+   ile bağlantıyı birleştirip `DataClient.putDataItem` ile `/config`'e yazar.
 2. `:wear` `WearableListenerService.onDataChanged` → config DataStore'a,
    token şifreli depoya → telefona `MessageClient` ile `/config-ack` →
    `TileService.getUpdater().requestUpdate()`.
@@ -73,6 +76,12 @@ Birden fazla dosyaya yayılan uçtan uca akış:
 Servis seçimi (`ActionType.AUTO`) domain'den türetilir; tablo
 `docs/SPEC.md` §1'de, kodu `ServiceMapping`. Yeni domain desteği bu
 eşlemeye eklenir, UI'ya değil.
+
+Tile ölçüleri ve renkleri (`TileDimens`, `TileTheme`) `:shared`'dadır;
+saatteki çizim ve telefon önizlemesi ikisini de kullanır. Bir ölçü
+değişince iki taraf birlikte değişir. Etiket sığma sınırları
+(`TileConfig.LABEL_MAX_*`) saatte ölçülmüştür; yazı boyutu değişirse
+yeniden ölçülmeli.
 
 `:shared` giriş noktaları: `ConfigJson` (config ↔ JSON, token'sız dışa
 aktarma), `HaClient` (REST + iç/dış fallback, sonuç `HaResult`),

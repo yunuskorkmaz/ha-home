@@ -9,4 +9,15 @@ object Dimens {
     val inlineSpacing = 8.dp
     val progressIndicatorSize = 16.dp
     val progressIndicatorStroke = 2.dp
+
+    val previewSize = 200.dp
+
+    // Önizlemenin temsil ettiği saat ekranı (Galaxy Watch7 44mm ≈ 226dp).
+    const val PREVIEW_WATCH_DIAMETER_DP = 226f
+
+    val swatchSize = 40.dp
+    val swatchSelectedBorder = 3.dp
+    val listRowMinHeight = 56.dp
+    val dragHandleSize = 24.dp
+    val stepperValueWidth = 32.dp
 }

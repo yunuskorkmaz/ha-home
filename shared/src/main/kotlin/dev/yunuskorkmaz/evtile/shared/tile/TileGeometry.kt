@@ -1,4 +1,4 @@
-package dev.yunuskorkmaz.evtile.wear.tile
+package dev.yunuskorkmaz.evtile.shared.tile
 
 import kotlin.math.hypot
 import kotlin.math.max
@@ -27,7 +27,7 @@ object TileGeometryFitter {
 
     fun fit(screen: ScreenShape, headerCount: Int, buttonRows: List<Int>, hasFooter: Boolean): TileGeometry {
         val hasHeader = headerCount > 0
-        val sizes = if (buttonRows.isEmpty()) listOf(Dimens.BUTTON_MAX_SIZE) else buttonSizes()
+        val sizes = if (buttonRows.isEmpty()) listOf(TileDimens.BUTTON_MAX_SIZE) else buttonSizes()
         // Footer header'sız gösterilmez: header daha önemli bilgi.
         val sections = listOf(
             hasHeader to hasFooter,
@@ -45,17 +45,17 @@ object TileGeometryFitter {
             }
         }
         // Hiçbiri sığmıyor (çok küçük ekran): yalnızca en küçük düğmeler.
-        return TileGeometry(Dimens.BUTTON_MIN_SIZE, showHeader = false, showFooter = false, 0f, 0f)
+        return TileGeometry(TileDimens.BUTTON_MIN_SIZE, showHeader = false, showFooter = false, 0f, 0f)
     }
 
     private fun verticalOffsets(): List<Float> {
-        val steps = (Dimens.MAX_VERTICAL_SHIFT / Dimens.VERTICAL_SHIFT_STEP).toInt()
-        return (0..steps).map { it * Dimens.VERTICAL_SHIFT_STEP }
+        val steps = (TileDimens.MAX_VERTICAL_SHIFT / TileDimens.VERTICAL_SHIFT_STEP).toInt()
+        return (0..steps).map { it * TileDimens.VERTICAL_SHIFT_STEP }
     }
 
     private fun buttonSizes(): List<Float> {
-        val steps = ((Dimens.BUTTON_MAX_SIZE - Dimens.BUTTON_MIN_SIZE) / Dimens.BUTTON_SIZE_STEP).toInt()
-        return (0..steps).map { Dimens.BUTTON_MAX_SIZE - it * Dimens.BUTTON_SIZE_STEP }
+        val steps = ((TileDimens.BUTTON_MAX_SIZE - TileDimens.BUTTON_MIN_SIZE) / TileDimens.BUTTON_SIZE_STEP).toInt()
+        return (0..steps).map { TileDimens.BUTTON_MAX_SIZE - it * TileDimens.BUTTON_SIZE_STEP }
     }
 
     private sealed interface Item {
@@ -77,24 +77,24 @@ object TileGeometryFitter {
         offset: Float,
     ): TileGeometry? {
         val header = Item.Text(
-            height = Dimens.HEADER_HEIGHT,
-            minWidth = headerCount * Dimens.HEADER_CELL_MIN_WIDTH,
-            maxWidth = headerCount * Dimens.HEADER_CELL_MAX_WIDTH,
+            height = TileDimens.HEADER_HEIGHT,
+            minWidth = headerCount * TileDimens.HEADER_CELL_MIN_WIDTH,
+            maxWidth = headerCount * TileDimens.HEADER_CELL_MAX_WIDTH,
         )
-        val footer = Item.Text(Dimens.FOOTER_HEIGHT, Dimens.FOOTER_MIN_WIDTH, Dimens.FOOTER_MAX_WIDTH)
+        val footer = Item.Text(TileDimens.FOOTER_HEIGHT, TileDimens.FOOTER_MIN_WIDTH, TileDimens.FOOTER_MAX_WIDTH)
 
         // (öğe, üstündeki boşluk) çiftleri
         val stack = buildList {
             if (showHeader) add(header to 0f)
             buttonRows.forEachIndexed { index, count ->
                 val gap = when {
-                    index > 0 -> Dimens.BUTTON_GAP
-                    isNotEmpty() -> Dimens.SECTION_GAP
+                    index > 0 -> TileDimens.BUTTON_GAP
+                    isNotEmpty() -> TileDimens.SECTION_GAP
                     else -> 0f
                 }
                 add(Item.ButtonRow(count, size) to gap)
             }
-            if (showFooter) add(footer to if (isNotEmpty()) Dimens.SECTION_GAP else 0f)
+            if (showFooter) add(footer to if (isNotEmpty()) TileDimens.SECTION_GAP else 0f)
         }
 
         val totalHeight = stack.sumOf { (item, gap) -> (item.height + gap).toDouble() }.toFloat()
@@ -116,13 +116,13 @@ object TileGeometryFitter {
             if (item === footer) footerWidth = width
             top = bottom
         }
-        if (!screen.isRound && totalHeight > screen.heightDp - 2 * Dimens.EDGE_PADDING) return null
+        if (!screen.isRound && totalHeight > screen.heightDp - 2 * TileDimens.EDGE_PADDING) return null
 
         return TileGeometry(size, showHeader, showFooter, headerWidth, footerWidth, offset)
     }
 
     private fun textWidth(screen: ScreenShape, top: Float, bottom: Float): Float? {
-        if (!screen.isRound) return screen.widthDp - 2 * Dimens.EDGE_PADDING
+        if (!screen.isRound) return screen.widthDp - 2 * TileDimens.EDGE_PADDING
         val radius = radius(screen)
         val far = max(-top, bottom)
         if (far >= radius) return null
@@ -131,11 +131,11 @@ object TileGeometryFitter {
     }
 
     private fun buttonRowFits(screen: ScreenShape, row: Item.ButtonRow, top: Float, bottom: Float): Boolean {
-        val rowWidth = row.count * row.size + (row.count - 1) * Dimens.BUTTON_GAP
-        if (!screen.isRound) return rowWidth <= screen.widthDp - 2 * Dimens.EDGE_PADDING
+        val rowWidth = row.count * row.size + (row.count - 1) * TileDimens.BUTTON_GAP
+        if (!screen.isRound) return rowWidth <= screen.widthDp - 2 * TileDimens.EDGE_PADDING
 
         val radius = radius(screen)
-        val corner = min(Dimens.BUTTON_CORNER, row.size / 2)
+        val corner = min(TileDimens.BUTTON_CORNER, row.size / 2)
         // En uçtaki düğmenin köşe yayının merkezi daireye (yarıçap - köşe) mesafede kalmalı.
         val centerX = max(rowWidth / 2 - corner, 0f)
         val centerY = max(max(-top, bottom) - corner, 0f)
@@ -143,5 +143,5 @@ object TileGeometryFitter {
     }
 
     private fun radius(screen: ScreenShape): Float =
-        min(screen.widthDp, screen.heightDp) / 2 - Dimens.ROUND_EDGE_INSET
+        min(screen.widthDp, screen.heightDp) / 2 - TileDimens.ROUND_EDGE_INSET
 }

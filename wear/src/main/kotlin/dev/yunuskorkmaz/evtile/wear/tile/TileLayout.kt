@@ -22,7 +22,11 @@ import androidx.wear.protolayout.material3.text
 import androidx.wear.protolayout.types.layoutString
 import dev.yunuskorkmaz.evtile.shared.tile.ButtonCell
 import dev.yunuskorkmaz.evtile.shared.tile.HeaderCell
+import dev.yunuskorkmaz.evtile.shared.tile.ScreenShape
 import dev.yunuskorkmaz.evtile.shared.tile.TileContent
+import dev.yunuskorkmaz.evtile.shared.tile.TileDimens
+import dev.yunuskorkmaz.evtile.shared.tile.TileGeometryFitter
+import dev.yunuskorkmaz.evtile.shared.tile.TileTheme
 import dev.yunuskorkmaz.evtile.wear.R
 
 private const val MESSAGE_MAX_LINES = 3
@@ -51,7 +55,7 @@ fun tileLayout(deviceParameters: DeviceParameters, content: TileContent): Layout
         buttonRows = content.buttonRows,
         hasFooter = content.footer != null,
     )
-    val accent = content.accentColor ?: Theme.DEFAULT_ACCENT
+    val accent = content.accentColor ?: TileTheme.DEFAULT_ACCENT
 
     val sections = buildList {
         if (geometry.showHeader) add(headerRow(content.header, geometry.headerWidth))
@@ -62,7 +66,7 @@ fun tileLayout(deviceParameters: DeviceParameters, content: TileContent): Layout
     val column = Column.Builder()
         .setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
     sections.forEachIndexed { index, section ->
-        if (index > 0) column.addContent(verticalSpace(Dimens.SECTION_GAP))
+        if (index > 0) column.addContent(verticalSpace(TileDimens.SECTION_GAP))
         column.addContent(section)
     }
 
@@ -85,7 +89,7 @@ private fun headerRow(cells: List<HeaderCell>, width: Float): LayoutElement {
     val cellWidth = width / cells.size
     val row = Row.Builder()
         .setWidth(dp(width))
-        .setHeight(dp(Dimens.HEADER_HEIGHT))
+        .setHeight(dp(TileDimens.HEADER_HEIGHT))
         .setVerticalAlignment(LayoutElementBuilders.VERTICAL_ALIGN_CENTER)
     for (cell in cells) {
         row.addContent(
@@ -95,15 +99,15 @@ private fun headerRow(cells: List<HeaderCell>, width: Float): LayoutElement {
                     ModifiersBuilders.Modifiers.Builder()
                         .setPadding(
                             ModifiersBuilders.Padding.Builder()
-                                .setStart(dp(Dimens.HEADER_CELL_PADDING))
-                                .setEnd(dp(Dimens.HEADER_CELL_PADDING))
+                                .setStart(dp(TileDimens.HEADER_CELL_PADDING))
+                                .setEnd(dp(TileDimens.HEADER_CELL_PADDING))
                                 .build(),
                         )
                         .build(),
                 )
                 .setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
-                .addContent(singleLineText(cell.value, Dimens.HEADER_VALUE_TEXT, Theme.HEADER_VALUE, bold = true))
-                .addContent(singleLineText(cell.label, Dimens.HEADER_LABEL_TEXT, Theme.SECONDARY_TEXT))
+                .addContent(singleLineText(cell.value, TileDimens.HEADER_VALUE_TEXT, TileTheme.HEADER_VALUE, bold = true))
+                .addContent(singleLineText(cell.label, TileDimens.HEADER_LABEL_TEXT, TileTheme.SECONDARY_TEXT))
                 .build(),
         )
     }
@@ -114,10 +118,10 @@ private fun buttonGrid(content: TileContent, size: Float, accent: Int): LayoutEl
     val grid = Column.Builder().setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
     var index = 0
     content.buttonRows.forEachIndexed { rowIndex, count ->
-        if (rowIndex > 0) grid.addContent(verticalSpace(Dimens.BUTTON_GAP))
+        if (rowIndex > 0) grid.addContent(verticalSpace(TileDimens.BUTTON_GAP))
         val row = Row.Builder().setVerticalAlignment(LayoutElementBuilders.VERTICAL_ALIGN_CENTER)
         repeat(count) { column ->
-            if (column > 0) row.addContent(horizontalSpace(Dimens.BUTTON_GAP))
+            if (column > 0) row.addContent(horizontalSpace(TileDimens.BUTTON_GAP))
             row.addContent(button(content.buttons[index++], size, accent))
         }
         grid.addContent(row.build())
@@ -127,8 +131,8 @@ private fun buttonGrid(content: TileContent, size: Float, accent: Int): LayoutEl
 
 private fun button(cell: ButtonCell, size: Float, accent: Int): LayoutElement {
     val background = ModifiersBuilders.Background.Builder()
-        .setColor(argb(if (cell.active) accent else Theme.BUTTON_INACTIVE_FILL))
-        .setCorner(ModifiersBuilders.Corner.Builder().setRadius(dp(Dimens.BUTTON_CORNER)).build())
+        .setColor(argb(if (cell.active) accent else TileTheme.BUTTON_INACTIVE_FILL))
+        .setCorner(ModifiersBuilders.Corner.Builder().setRadius(dp(TileDimens.BUTTON_CORNER)).build())
         .build()
     val modifiers = ModifiersBuilders.Modifiers.Builder()
         .setBackground(background)
@@ -136,8 +140,8 @@ private fun button(cell: ButtonCell, size: Float, accent: Int): LayoutElement {
     if (!cell.active) {
         modifiers.setBorder(
             ModifiersBuilders.Border.Builder()
-                .setWidth(dp(Dimens.BUTTON_BORDER))
-                .setColor(argb(Theme.BUTTON_INACTIVE_BORDER))
+                .setWidth(dp(TileDimens.BUTTON_BORDER))
+                .setColor(argb(TileTheme.BUTTON_INACTIVE_BORDER))
                 .build(),
         )
     }
@@ -152,9 +156,9 @@ private fun button(cell: ButtonCell, size: Float, accent: Int): LayoutElement {
         )
     }
     val labelColor = when {
-        !cell.actionable -> Theme.BUTTON_PASSIVE_LABEL
-        cell.active -> Theme.BUTTON_ACTIVE_LABEL
-        else -> Theme.BUTTON_INACTIVE_LABEL
+        !cell.actionable -> TileTheme.BUTTON_PASSIVE_LABEL
+        cell.active -> TileTheme.BUTTON_ACTIVE_LABEL
+        else -> TileTheme.BUTTON_INACTIVE_LABEL
     }
     return Box.Builder()
         .setWidth(dp(size))
@@ -162,8 +166,10 @@ private fun button(cell: ButtonCell, size: Float, accent: Int): LayoutElement {
         .setModifiers(modifiers.build())
         .addContent(
             Box.Builder()
-                .setWidth(dp(size - 2 * Dimens.BUTTON_LABEL_PADDING))
-                .addContent(singleLineText(cell.label, Dimens.BUTTON_LABEL_TEXT, labelColor))
+                .setWidth(dp(size - 2 * TileDimens.BUTTON_LABEL_PADDING))
+                .addContent(
+                    text(cell.label, TileDimens.BUTTON_LABEL_TEXT, labelColor, maxLines = TileDimens.BUTTON_LABEL_MAX_LINES),
+                )
                 .build(),
         )
         .build()
@@ -172,14 +178,18 @@ private fun button(cell: ButtonCell, size: Float, accent: Int): LayoutElement {
 private fun footerRow(text: String, width: Float): LayoutElement =
     Box.Builder()
         .setWidth(dp(width))
-        .setHeight(dp(Dimens.FOOTER_HEIGHT))
-        .addContent(singleLineText(text, Dimens.FOOTER_TEXT, Theme.SECONDARY_TEXT))
+        .setHeight(dp(TileDimens.FOOTER_HEIGHT))
+        .addContent(singleLineText(text, TileDimens.FOOTER_TEXT, TileTheme.SECONDARY_TEXT))
         .build()
 
 private fun singleLineText(value: String, sizeSp: Float, color: Int, bold: Boolean = false): LayoutElement =
+    text(value, sizeSp, color, maxLines = 1, bold = bold)
+
+private fun text(value: String, sizeSp: Float, color: Int, maxLines: Int, bold: Boolean = false): LayoutElement =
     Text.Builder()
         .setText(value)
-        .setMaxLines(1)
+        .setMaxLines(maxLines)
+        .setMultilineAlignment(LayoutElementBuilders.TEXT_ALIGN_CENTER)
         .setOverflow(LayoutElementBuilders.TEXT_OVERFLOW_ELLIPSIZE)
         .setFontStyle(
             LayoutElementBuilders.FontStyle.Builder()

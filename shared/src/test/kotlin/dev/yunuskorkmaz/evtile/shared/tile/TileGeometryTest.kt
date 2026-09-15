@@ -1,4 +1,4 @@
-package dev.yunuskorkmaz.evtile.wear.tile
+package dev.yunuskorkmaz.evtile.shared.tile
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -17,16 +17,16 @@ class TileGeometryTest {
 
         assertTrue(g.showHeader)
         assertTrue(g.showFooter)
-        assertTrue(g.buttonSize in Dimens.BUTTON_MIN_SIZE..<Dimens.BUTTON_MAX_SIZE)
-        assertTrue(g.headerWidth >= 2 * Dimens.HEADER_CELL_MIN_WIDTH)
-        assertTrue(g.footerWidth >= Dimens.FOOTER_MIN_WIDTH)
+        assertTrue(g.buttonSize in TileDimens.BUTTON_MIN_SIZE..<TileDimens.BUTTON_MAX_SIZE)
+        assertTrue(g.headerWidth >= 2 * TileDimens.HEADER_CELL_MIN_WIDTH)
+        assertTrue(g.footerWidth >= TileDimens.FOOTER_MIN_WIDTH)
     }
 
     @Test
     fun `single row keeps full size buttons`() {
         val g = TileGeometryFitter.fit(watch7Large, headerCount = 2, buttonRows = listOf(3), hasFooter = true)
 
-        assertEquals(Dimens.BUTTON_MAX_SIZE, g.buttonSize)
+        assertEquals(TileDimens.BUTTON_MAX_SIZE, g.buttonSize)
         assertTrue(g.showHeader && g.showFooter)
     }
 
@@ -34,7 +34,7 @@ class TileGeometryTest {
     fun `small round drops sections before going under minimum size`() {
         val g = TileGeometryFitter.fit(small, headerCount = 2, buttonRows = listOf(3, 3), hasFooter = true)
 
-        assertTrue(g.buttonSize >= Dimens.BUTTON_MIN_SIZE)
+        assertTrue(g.buttonSize >= TileDimens.BUTTON_MIN_SIZE)
         assertFalse(g.showFooter)
     }
 
@@ -56,15 +56,15 @@ class TileGeometryTest {
         val g = TileGeometryFitter.fit(small, headerCount = 2, buttonRows = emptyList(), hasFooter = true)
 
         assertTrue(g.showHeader && g.showFooter)
-        assertEquals(2 * Dimens.HEADER_CELL_MAX_WIDTH, g.headerWidth)
+        assertEquals(2 * TileDimens.HEADER_CELL_MAX_WIDTH, g.headerWidth)
     }
 
     @Test
     fun `rectangular screen uses padded width`() {
         val g = TileGeometryFitter.fit(rect, headerCount = 1, buttonRows = listOf(3, 3), hasFooter = true)
 
-        assertEquals(Dimens.BUTTON_MAX_SIZE, g.buttonSize)
-        assertEquals(Dimens.HEADER_CELL_MAX_WIDTH, g.headerWidth)
+        assertEquals(TileDimens.BUTTON_MAX_SIZE, g.buttonSize)
+        assertEquals(TileDimens.HEADER_CELL_MAX_WIDTH, g.headerWidth)
         assertTrue(g.showHeader && g.showFooter)
     }
 
@@ -78,7 +78,7 @@ class TileGeometryTest {
                     buttonRows = rows,
                     hasFooter = true,
                 )
-                assertTrue(g.buttonSize >= Dimens.BUTTON_MIN_SIZE)
+                assertTrue(g.buttonSize >= TileDimens.BUTTON_MIN_SIZE)
             }
         }
     }

@@ -114,13 +114,20 @@ kullanılmaz. İki tarafta da lazım olduğu için `:shared`'da yaşar.
   header slotu sayısal `sensor`'leri öne alır, düğme slotu aksiyon
   alabilen domain'leri.
 - Etiket alanı friendly name ile önceden doldurulur, kullanıcı
-  kısaltabilir. Saat ekranında 8 karakterden uzun etiket taşar, bunu
-  uyarı olarak göster.
+  kısaltabilir (alanda temizle düğmesi var). Saatte ölçülen sığma
+  sınırları uyarı olarak gösterilir: düğme etiketi 10sp ve en fazla iki
+  satır, kelime başına 9, toplam 16 karakter; header etiketi tek satır,
+  9 karakter. (Önceki "8 karakter" tahmini ölçümle tutmadı.)
 
 ### 2.3 Düzen editörü
 
 - Üç bölge üst üste: header / düğmeler / footer.
-- Düğmeler sürükle-bırak ile sıralanabilir, uzun basıp silinebilir.
+- Düğmeler ☰ tutamacından sürükle-bırak ile sıralanabilir, uzun basınca
+  silme onayı sorulur; dokununca etiket/aksiyon penceresi açılır.
+- Header öğesinde ondalık basamak ve birim, footer'da gösterim biçimi
+  (son değişim / durum) ve önek düzenlenir.
+- Düzen telefonda DataStore'da saklanır (bağlantı hariç); "Saate gönder"
+  kayıtlı bağlantıyla birleştirip gönderir.
 - Yanında **canlı önizleme**: gerçek tile'ın telefon ekranındaki
   yuvarlak taklidi. Compose ile çizilir, ProtoLayout değil — birebir
   aynı olması gerekmiyor, oranlar ve renkler tutsun yeter.

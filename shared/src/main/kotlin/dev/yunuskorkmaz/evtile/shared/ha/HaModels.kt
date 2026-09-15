@@ -1,5 +1,6 @@
 package dev.yunuskorkmaz.evtile.shared.ha
 
+import dev.yunuskorkmaz.evtile.shared.tile.EntityValue
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
@@ -31,6 +32,14 @@ data class EntityState(
 
     val unitOfMeasurement: String?
         get() = attributeString("unit_of_measurement")
+
+    val objectId: String
+        get() = entityId.substringAfter('.')
+
+    val domain: String
+        get() = entityId.substringBefore('.')
+
+    fun toEntityValue(): EntityValue = EntityValue(state, unitOfMeasurement, lastChanged.ifEmpty { null })
 
     private fun attributeString(key: String): String? =
         (attributes[key] as? JsonPrimitive)?.takeIf { it.isString }?.content

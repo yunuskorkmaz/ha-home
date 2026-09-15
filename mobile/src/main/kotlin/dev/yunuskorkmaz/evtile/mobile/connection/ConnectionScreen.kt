@@ -14,7 +14,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -43,13 +47,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.yunuskorkmaz.evtile.mobile.R
 import dev.yunuskorkmaz.evtile.mobile.ui.theme.Dimens
 import dev.yunuskorkmaz.evtile.mobile.ui.theme.EvTileTheme
+import dev.yunuskorkmaz.evtile.mobile.ui.haErrorText
 import dev.yunuskorkmaz.evtile.shared.ha.HaError
 import kotlinx.coroutines.launch
 
 @Composable
 fun ConnectionScreen(
     viewModel: ConnectionViewModel,
-    footer: @Composable () -> Unit = {},
+    onBack: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -73,7 +78,7 @@ fun ConnectionScreen(
         onTokenVisibilityToggle = viewModel::onTokenVisibilityToggle,
         onCheck = viewModel::onCheck,
         onSave = viewModel::onSave,
-        footer = footer,
+        onBack = onBack,
     )
 }
 
@@ -88,10 +93,19 @@ private fun ConnectionContent(
     onTokenVisibilityToggle: () -> Unit,
     onCheck: () -> Unit,
     onSave: () -> Unit,
-    footer: @Composable () -> Unit,
+    onBack: () -> Unit,
 ) {
     Scaffold(
-        topBar = { TopAppBar(title = { Text(stringResource(R.string.connection_title)) }) },
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.connection_title)) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.picker_back))
+                    }
+                },
+            )
+        },
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { innerPadding ->
         if (!state.loaded) {
@@ -154,10 +168,6 @@ private fun ConnectionContent(
             ) {
                 Text(stringResource(R.string.connection_save))
             }
-
-            Spacer(Modifier.height(Dimens.sectionSpacing))
-
-            footer()
         }
     }
 }
@@ -273,16 +283,6 @@ private fun urlErrorText(error: UrlError): String = when (error) {
     UrlError.HTTPS_REQUIRED -> stringResource(R.string.connection_error_https_required)
 }
 
-@Composable
-private fun haErrorText(error: HaError): String = when (error) {
-    HaError.Unauthorized -> stringResource(R.string.check_unauthorized)
-    HaError.Timeout -> stringResource(R.string.check_timeout)
-    HaError.Unreachable -> stringResource(R.string.check_unreachable)
-    HaError.InvalidResponse -> stringResource(R.string.check_invalid_response)
-    HaError.NotConfigured -> stringResource(R.string.check_skipped)
-    is HaError.Http -> stringResource(R.string.check_http, error.code)
-}
-
 @Preview(showBackground = true)
 @Composable
 private fun ConnectionContentPreview() {
@@ -304,7 +304,7 @@ private fun ConnectionContentPreview() {
             onTokenVisibilityToggle = {},
             onCheck = {},
             onSave = {},
-            footer = {},
+            onBack = {},
         )
     }
 }

@@ -1,8 +1,8 @@
-package dev.yunuskorkmaz.evtile.wear.tile
+package dev.yunuskorkmaz.evtile.shared.tile
 
-// Tile renkleri (ARGB). Vurgu rengi config'ten gelir; bu değer yalnızca
-// config'teki renk geçersizse kullanılır.
-object Theme {
+// Tile renkleri (ARGB). Saat ve telefon önizlemesi ortak kullanır. Vurgu rengi
+// config'ten gelir; DEFAULT_ACCENT yalnızca config'teki renk geçersizse kullanılır.
+object TileTheme {
     const val DEFAULT_ACCENT = 0xFF854F0B.toInt()
 
     const val HEADER_VALUE = 0xFFF5F5F5.toInt()
