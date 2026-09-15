@@ -143,6 +143,29 @@ class TileContentTest {
     }
 
     @Test
+    fun `button icons resolve from domain and text size sets metrics`() {
+        val tile = TileConfig(
+            rows = listOf(
+                ButtonRow(
+                    listOf(
+                        ButtonItem("light.kitchen", "Mutfak"),
+                        ButtonItem("switch.tv", "TV", icon = dev.yunuskorkmaz.evtile.shared.config.TileIcon.TV),
+                        ButtonItem("sensor.temp", "Isı"),
+                    ),
+                ),
+            ),
+            textSize = dev.yunuskorkmaz.evtile.shared.config.TextSize.SMALL,
+        )
+        val result = TileContent.from(tile, values, formatter = formatter)
+        val icons = (result.rows.single() as RowContent.Buttons).buttons.map { it.icon }
+        assertEquals(
+            listOf(dev.yunuskorkmaz.evtile.shared.config.TileIcon.LIGHT, dev.yunuskorkmaz.evtile.shared.config.TileIcon.TV, dev.yunuskorkmaz.evtile.shared.config.TileIcon.NONE),
+            icons,
+        )
+        assertEquals(0.9f, result.metrics.scale)
+    }
+
+    @Test
     fun `row items are capped at three`() {
         val row = content(ValueRow("", (1..5).map { ValueItem("sensor.temp") })).rows.single() as RowContent.Values
         assertEquals(3, row.values.size)

@@ -28,6 +28,8 @@ data class AppConfig(
 data class TileConfig(
     val rows: List<TileRow> = emptyList(),
     val accentColor: String = DEFAULT_ACCENT,
+    // Tile'daki tüm yazıların ölçeği; küçültünce ekrana daha çok satır sığar.
+    val textSize: TextSize = TextSize.NORMAL,
 ) {
     companion object {
         const val DEFAULT_ACCENT = "#854F0B"
@@ -87,7 +89,19 @@ data class ButtonItem(
     val entityId: String = "",
     val label: String = "",
     val action: ActionType = ActionType.AUTO,
+    val icon: TileIcon = TileIcon.AUTO,
 )
+
+// Yazı ölçeği. Düğme boyutu (dokunma hedefi) ölçekten etkilenmez.
+enum class TextSize(val scale: Float) {
+    XSMALL(0.8f),
+    SMALL(0.9f),
+    NORMAL(1f),
+    LARGE(1.15f),
+}
+
+// Düğme simgesi. AUTO entity domain'inden seçilir, NONE simgesiz (etiket iki satır).
+enum class TileIcon { AUTO, NONE, LIGHT, POWER, FAN, BLINDS, LOCK, DOOR, SCENE, PLAY, TV, SPEAKER, BUTTON, HOME }
 
 @Serializable
 @SerialName("text")

@@ -34,6 +34,26 @@
     <string name="editor_selected">seçili</string>
 
     <string name="editor_templates">Şablonlar</string>
+    <string name="editor_section_text_size">Yazı boyutu</string>
+    <string name="text_size_xsmall">Çok küçük</string>
+    <string name="text_size_small">Küçük</string>
+    <string name="text_size_normal">Normal</string>
+    <string name="text_size_large">Büyük</string>
+    <string name="row_icon">Simge</string>
+    <string name="icon_auto">Otomatik</string>
+    <string name="icon_none">Simgesiz</string>
+    <string name="icon_light">Lamba</string>
+    <string name="icon_power">Güç / priz</string>
+    <string name="icon_fan">Fan</string>
+    <string name="icon_blinds">Perde / panjur</string>
+    <string name="icon_lock">Kilit</string>
+    <string name="icon_door">Kapı</string>
+    <string name="icon_scene">Sahne</string>
+    <string name="icon_play">Başlat</string>
+    <string name="icon_tv">TV</string>
+    <string name="icon_speaker">Hoparlör</string>
+    <string name="icon_button">Düğme</string>
+    <string name="icon_home">Ev</string>
     <string name="editor_more">Diğer seçenekler</string>
     <string name="export_layout">Düzeni dışa aktar</string>
     <string name="import_layout">Düzeni içe aktar</string>

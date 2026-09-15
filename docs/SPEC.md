@@ -513,3 +513,26 @@ Yapılmayacaklar: geçmiş grafiği ve kaydırıcı (serbest çizim yok),
 satır başına 4+ öğe (48dp dokunma hedefiyle sığmaz), kaydırılabilir
 liste (tile'da kaydırma yok).
 
+### 7.7 Görünüm, yazı boyutu, baseline profile
+
+- **Yazı boyutu** (`TileConfig.textSize`): Çok küçük 0.8, Küçük 0.9,
+  Normal 1.0, Büyük 1.15. Yazılar ve yazıya bağlı satır yükseklikleri
+  ölçeklenir (`TileMetrics`); yerleşim hesabı aynı ölçekle çalıştığı için
+  küçük yazıda ekrana daha çok satır sığar. Düğme boyutu (48-56dp dokunma
+  hedefi), köşe ve boşluklar ölçeklenmez.
+- **Düğme simgeleri** (`ButtonItem.icon`): AUTO domain'den (ışık, priz,
+  fan, perde, kilit, sahne, script, buton, medya), NONE simgesiz (etiket
+  iki satır), ya da elle seçim. Simge varsa etiket tek satır. Vektörler
+  `:shared` kaynaklarında; saat ProtoLayout resource, telefon önizlemesi
+  aynı çizimleri kullanır.
+- **Görünüm**: değer satırları yuvarlatılmış kart (#1B1C1F) içinde,
+  düğmeler kenarlıksız (pasif #2A2B2F, aksiyon almayan #1B1C1F), ikincil
+  metin #9AA0A6.
+- **Baseline profile**: `wear/src/main/baseline-prof.txt` (uygulama kodu ve
+  kotlinx.serialization için elle kurallar) + `profileinstaller`. Ölçüm
+  için `benchmark` derleme tipi (release gibi, debug imzalı).
+  Emülatörde soğuk dokunuş isteği: profilsiz ortanca ~88 ms, profille
+  ~109 ms; fark gürültü içinde, kazanç ölçülemedi. Asıl fark derleme
+  tipinde: debug (hata ayıklanabilir) derlemede soğuk dokunuş 280-380 ms,
+  hata ayıklanamaz derlemede ~90 ms. Gerçek saatte (daha yavaş işlemci)
+  profilin etkisi ayrıca ölçülmeli.

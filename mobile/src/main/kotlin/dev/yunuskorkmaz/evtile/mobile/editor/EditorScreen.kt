@@ -40,6 +40,9 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -67,6 +70,7 @@ import dev.yunuskorkmaz.evtile.mobile.ui.haErrorText
 import dev.yunuskorkmaz.evtile.mobile.ui.theme.AccentPresets
 import dev.yunuskorkmaz.evtile.mobile.ui.theme.Dimens
 import dev.yunuskorkmaz.evtile.shared.config.AppConfig
+import dev.yunuskorkmaz.evtile.shared.config.TextSize
 import dev.yunuskorkmaz.evtile.shared.tile.ColorHex
 import dev.yunuskorkmaz.evtile.shared.tile.ScreenShape
 import dev.yunuskorkmaz.evtile.shared.tile.TileContent
@@ -89,7 +93,11 @@ fun EditorScreen(
     val placeholder = stringResource(R.string.preview_placeholder)
     val content = remember(tile, values, placeholder) { TileContent.from(tile, values, placeholder = placeholder) }
     val geometry = remember(content) {
-        TileGeometryFitter.fit(ScreenShape(Dimens.PREVIEW_WATCH_DIAMETER_DP, Dimens.PREVIEW_WATCH_DIAMETER_DP, isRound = true), content.rows)
+        TileGeometryFitter.fit(
+            ScreenShape(Dimens.PREVIEW_WATCH_DIAMETER_DP, Dimens.PREVIEW_WATCH_DIAMETER_DP, isRound = true),
+            content.rows,
+            content.metrics,
+        )
     }
     var templateSheet by remember { mutableStateOf<TemplateMode?>(null) }
     var confirmRemoveTile by remember { mutableStateOf(false) }
@@ -203,6 +211,9 @@ fun EditorScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+
+                Text(stringResource(R.string.editor_section_text_size), style = MaterialTheme.typography.titleSmall)
+                TextSizePicker(selected = tile.textSize, onSelect = viewModel::onTextSizeSelect)
 
                 Text(stringResource(R.string.editor_section_accent), style = MaterialTheme.typography.titleSmall)
                 AccentPicker(selected = tile.accentColor, onSelect = viewModel::onAccentSelect)
@@ -407,6 +418,25 @@ private fun StatusCard(text: String, action: String, onAction: () -> Unit) {
         Column(Modifier.padding(Dimens.screenPadding), verticalArrangement = Arrangement.spacedBy(Dimens.inlineSpacing)) {
             Text(text, style = MaterialTheme.typography.bodyMedium)
             TextButton(onClick = onAction) { Text(action) }
+        }
+    }
+}
+
+@Composable
+private fun TextSizePicker(selected: TextSize, onSelect: (TextSize) -> Unit) {
+    val options = listOf(
+        TextSize.XSMALL to R.string.text_size_xsmall,
+        TextSize.SMALL to R.string.text_size_small,
+        TextSize.NORMAL to R.string.text_size_normal,
+        TextSize.LARGE to R.string.text_size_large,
+    )
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+        options.forEachIndexed { index, (size, label) ->
+            SegmentedButton(
+                selected = size == selected,
+                onClick = { onSelect(size) },
+                shape = SegmentedButtonDefaults.itemShape(index, options.size),
+            ) { Text(stringResource(label), maxLines = 1) }
         }
     }
 }

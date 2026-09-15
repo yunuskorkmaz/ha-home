@@ -11,6 +11,7 @@ import dev.yunuskorkmaz.evtile.mobile.entities.EntitySource
 import dev.yunuskorkmaz.evtile.shared.config.AppConfig
 import dev.yunuskorkmaz.evtile.shared.config.ConfigJson
 import dev.yunuskorkmaz.evtile.shared.config.Connection
+import dev.yunuskorkmaz.evtile.shared.config.TextSize
 import dev.yunuskorkmaz.evtile.shared.config.TileConfig
 import dev.yunuskorkmaz.evtile.shared.config.TileRow
 import dev.yunuskorkmaz.evtile.shared.ha.Device
@@ -185,11 +186,13 @@ class EditorViewModel(
         save(config, selectedTile = (current.selectedTile).coerceAtMost(config.tiles.lastIndex), selectedRow = null)
     }
 
-    // Seçili tile'ın düzenini şablonla değiştirir (vurgu rengi korunur).
+    // Seçili tile'ın düzenini şablonla değiştirir (vurgu rengi ve yazı boyutu korunur).
     fun onApplyTemplate(template: TileTemplate) =
-        editTile(selectedRow = null) { template.build(it.accentColor) }
+        editTile(selectedRow = null) { template.build(it.accentColor).copy(textSize = it.textSize) }
 
     fun onAccentSelect(hex: String) = editTile { it.copy(accentColor = hex) }
+
+    fun onTextSizeSelect(size: TextSize) = editTile { it.copy(textSize = size) }
 
     // --- Satırlar
 

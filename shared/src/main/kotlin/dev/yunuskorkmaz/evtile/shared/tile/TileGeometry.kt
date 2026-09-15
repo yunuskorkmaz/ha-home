@@ -26,14 +26,14 @@ data class TileGeometry(
 // satırın uç köşeleri (düğmelerde yuvarlatılmış köşe) daireye sığmalıdır.
 object TileGeometryFitter {
 
-    fun fit(screen: ScreenShape, rows: List<RowContent>): TileGeometry {
+    fun fit(screen: ScreenShape, rows: List<RowContent>, metrics: TileMetrics = TileMetrics()): TileGeometry {
         val offsets = if (screen.isRound) verticalOffsets() else listOf(0f)
         for (visible in rows.size downTo 1) {
             val candidate = rows.take(visible)
             val sizes = if (candidate.any { it is RowContent.Buttons }) buttonSizes() else listOf(TileDimens.BUTTON_MAX_SIZE)
             for (size in sizes) {
                 for (offset in offsets) {
-                    tryLayout(screen, candidate, size, offset)?.let { return it }
+                    tryLayout(screen, candidate, size, offset, metrics)?.let { return it }
                 }
             }
         }
@@ -54,12 +54,12 @@ object TileGeometryFitter {
         }
     }
 
-    fun rowHeight(row: RowContent, buttonSize: Float): Float = when (row) {
-        is RowContent.Values -> TileDimens.VALUE_ROW_HEIGHT
+    fun rowHeight(row: RowContent, buttonSize: Float, metrics: TileMetrics = TileMetrics()): Float = when (row) {
+        is RowContent.Values -> metrics.valueRowHeight
         is RowContent.Buttons -> buttonSize
-        is RowContent.Text -> TileDimens.TEXT_ROW_HEIGHT
-        is RowContent.BigValue -> TileDimens.BIG_VALUE_ROW_HEIGHT
-        is RowContent.Title -> TileDimens.TITLE_ROW_HEIGHT
+        is RowContent.Text -> metrics.textRowHeight
+        is RowContent.BigValue -> metrics.bigValueRowHeight
+        is RowContent.Title -> metrics.titleRowHeight
     }
 
     // İki düğme satırı arası ızgara boşluğu, diğer geçişler bölüm boşluğu.
@@ -69,8 +69,8 @@ object TileGeometryFitter {
         else -> TileDimens.SECTION_GAP
     }
 
-    private fun tryLayout(screen: ScreenShape, rows: List<RowContent>, size: Float, offset: Float): TileGeometry? {
-        val totalHeight = rows.indices.sumOf { (gapBefore(rows, it) + rowHeight(rows[it], size)).toDouble() }.toFloat()
+    private fun tryLayout(screen: ScreenShape, rows: List<RowContent>, size: Float, offset: Float, metrics: TileMetrics): TileGeometry? {
+        val totalHeight = rows.indices.sumOf { (gapBefore(rows, it) + rowHeight(rows[it], size, metrics)).toDouble() }.toFloat()
         if (!screen.isRound && totalHeight > screen.heightDp - 2 * TileDimens.EDGE_PADDING) return null
 
         var top = -totalHeight / 2 + offset
@@ -79,7 +79,7 @@ object TileGeometryFitter {
 
         rows.forEachIndexed { index, row ->
             top += gapBefore(rows, index)
-            val bottom = top + rowHeight(row, size)
+            val bottom = top + rowHeight(row, size, metrics)
             when (row) {
                 is RowContent.Buttons -> {
                     if (!buttonRowFits(screen, row.buttons.size, size, top, bottom)) return null
@@ -87,15 +87,15 @@ object TileGeometryFitter {
                 }
                 else -> {
                     val minWidth = when (row) {
-                        is RowContent.Values -> TileDimens.VALUE_ROW_MIN_WIDTH
-                        is RowContent.BigValue -> TileDimens.BIG_VALUE_MIN_WIDTH
-                        is RowContent.Title -> TileDimens.TITLE_MIN_WIDTH
-                        else -> TileDimens.TEXT_ROW_MIN_WIDTH
+                        is RowContent.Values -> metrics.valueRowMinWidth
+                        is RowContent.BigValue -> metrics.bigValueMinWidth
+                        is RowContent.Title -> metrics.titleMinWidth
+                        else -> metrics.textRowMinWidth
                     }
                     val width = textRowWidth(screen, top, bottom)?.takeIf { it >= minWidth } ?: return null
                     val drawn = min(width, TileDimens.ROW_MAX_WIDTH)
                     widths += drawn
-                    if (estimatedWidth(row) > drawn) truncated += index
+                    if (estimatedWidth(row, metrics) > drawn) truncated += index
                 }
             }
             top = bottom
@@ -105,27 +105,27 @@ object TileGeometryFitter {
 
     // Değer satırında değerler önceliklidir: etiket, değerlerin tahmini genişliğinden
     // kalan alana sığdırılır (taşarsa "…"). Yer kalmazsa 0 döner ve etiket çizilmez.
-    fun valueLabelWidth(row: RowContent.Values, rowWidth: Float): Float {
+    // rowWidth kartın dış genişliğidir; iç boşluk burada düşülür.
+    fun valueLabelWidth(row: RowContent.Values, rowWidth: Float, metrics: TileMetrics = TileMetrics()): Float {
         if (row.label.isEmpty()) return 0f
-        val values = valuesWidth(row)
-        val available = rowWidth - values - TileDimens.VALUE_GAP
-        val needed = row.label.length * TileDimens.LABEL_CHAR_WIDTH + TileDimens.LABEL_SLACK
+        val inner = rowWidth - 2 * TileDimens.VALUE_CARD_PADDING
+        val available = inner - valuesWidth(row, metrics) - TileDimens.VALUE_GAP
+        val needed = row.label.length * metrics.labelCharWidth + TileDimens.LABEL_SLACK
         return if (available < TileDimens.VALUE_LABEL_MIN_WIDTH) 0f else min(available, needed)
     }
 
-    fun valuesWidth(row: RowContent.Values): Float =
-        row.values.sumOf { (it.length * TileDimens.VALUE_CHAR_WIDTH).toDouble() }.toFloat() +
+    fun valuesWidth(row: RowContent.Values, metrics: TileMetrics = TileMetrics()): Float =
+        row.values.sumOf { (it.length * metrics.valueCharWidth).toDouble() }.toFloat() +
             (row.values.size - 1) * TileDimens.VALUE_GAP
 
-    fun estimatedWidth(row: RowContent): Float = when (row) {
+    fun estimatedWidth(row: RowContent, metrics: TileMetrics = TileMetrics()): Float = when (row) {
         is RowContent.Values -> {
-            val label = row.label.length * TileDimens.LABEL_CHAR_WIDTH + if (row.label.isNotEmpty()) TileDimens.VALUE_GAP else 0f
-            label + row.values.sumOf { (it.length * TileDimens.VALUE_CHAR_WIDTH).toDouble() }.toFloat() +
-                (row.values.size - 1) * TileDimens.VALUE_GAP
+            val label = row.label.length * metrics.labelCharWidth + if (row.label.isNotEmpty()) TileDimens.VALUE_GAP else 0f
+            label + valuesWidth(row, metrics) + 2 * TileDimens.VALUE_CARD_PADDING
         }
-        is RowContent.Text -> row.text.length * TileDimens.TEXT_CHAR_WIDTH
-        is RowContent.BigValue -> max(row.value.length * TileDimens.BIG_VALUE_CHAR_WIDTH, row.label.length * TileDimens.LABEL_CHAR_WIDTH)
-        is RowContent.Title -> row.text.length * TileDimens.TITLE_CHAR_WIDTH
+        is RowContent.Text -> row.text.length * metrics.textCharWidth
+        is RowContent.BigValue -> max(row.value.length * metrics.bigValueCharWidth, row.label.length * metrics.labelCharWidth)
+        is RowContent.Title -> row.text.length * metrics.titleCharWidth
         is RowContent.Buttons -> 0f
     }
 

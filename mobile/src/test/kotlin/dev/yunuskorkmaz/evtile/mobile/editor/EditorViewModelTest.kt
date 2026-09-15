@@ -128,6 +128,20 @@ class EditorViewModelTest {
     }
 
     @Test
+    fun `text size is stored per tile`() = runTest(dispatcher) {
+        val store = FakeLayoutStore()
+        val vm = vm(store)
+        advanceUntilIdle()
+        vm.onAddTile(TileTemplate.LIGHTS)
+
+        vm.onTextSizeSelect(dev.yunuskorkmaz.evtile.shared.config.TextSize.XSMALL)
+        advanceUntilIdle()
+
+        assertEquals(dev.yunuskorkmaz.evtile.shared.config.TextSize.NORMAL, store.saved.tiles[0].textSize)
+        assertEquals(dev.yunuskorkmaz.evtile.shared.config.TextSize.XSMALL, store.saved.tiles[1].textSize)
+    }
+
+    @Test
     fun `applying template keeps accent color`() = runTest(dispatcher) {
         val vm = vm()
         advanceUntilIdle()

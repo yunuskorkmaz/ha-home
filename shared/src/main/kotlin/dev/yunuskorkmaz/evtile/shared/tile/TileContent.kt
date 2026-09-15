@@ -4,6 +4,7 @@ import dev.yunuskorkmaz.evtile.shared.config.BigValueRow
 import dev.yunuskorkmaz.evtile.shared.config.ButtonRow
 import dev.yunuskorkmaz.evtile.shared.config.TextMode
 import dev.yunuskorkmaz.evtile.shared.config.TextRow
+import dev.yunuskorkmaz.evtile.shared.config.TileIcon
 import dev.yunuskorkmaz.evtile.shared.config.TileConfig
 import dev.yunuskorkmaz.evtile.shared.config.TitleRow
 import dev.yunuskorkmaz.evtile.shared.config.ValueRow
@@ -17,6 +18,7 @@ data class TileContent(
     val accentColor: Int?,
     // Değerler uzun süredir güncellenemedi (HA'ya ulaşılamıyor); değerler soluk çizilir.
     val stale: Boolean = false,
+    val metrics: TileMetrics = TileMetrics(),
 ) {
     val isEmpty: Boolean
         get() = rows.isEmpty()
@@ -65,6 +67,7 @@ data class TileContent(
                                 actionable = ServiceMapping.resolve(item.entityId, item.action) != null,
                                 // Aç/kapa durumu olan domain: erişilebilirlikte "anahtar, açık/kapalı" okunur.
                                 toggleable = ActiveState.hasOnOffState(item.entityId),
+                                icon = TileIcons.resolve(item.icon, item.entityId),
                             )
                         }
                         .takeIf { it.isNotEmpty() }
@@ -80,7 +83,7 @@ data class TileContent(
                     }
                 }
             }
-            return TileContent(rows, ColorHex.parse(tile.accentColor))
+            return TileContent(rows, ColorHex.parse(tile.accentColor), metrics = TileMetrics(tile.textSize.scale))
         }
 
         // Değer satırında değerler arası ayraç; yerleşim tahmini VALUE_GAP ile aynı genişlikte sayar.
@@ -120,4 +123,6 @@ data class ButtonCell(
     // false: domain aksiyon almıyor; düğme dokunulamaz çizilir.
     val actionable: Boolean,
     val toggleable: Boolean = false,
+    // Çözülmüş simge (AUTO değil); NONE ise simgesiz, etiket iki satır.
+    val icon: TileIcon = TileIcon.NONE,
 )

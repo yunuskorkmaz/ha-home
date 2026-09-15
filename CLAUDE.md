@@ -160,6 +160,7 @@ token'ı maskeler; dışa aktarılan JSON token içermez. Hiçbir
 # Keystore gerektiren testler (SecretStore) cihazda/emülatörde koşar
 ANDROID_SERIAL=emulator-5554 ./gradlew :shared:connectedDebugAndroidTest
 ./gradlew lint                      # Android lint
+./gradlew :wear:assembleBenchmark   # release gibi, debug imzalı; gecikme ölçümü bununla
 
 adb devices                         # saat ve telefon ayrı ayrı
 adb -s <telefon> install -r mobile/build/outputs/apk/debug/mobile-debug.apk
@@ -211,6 +212,10 @@ sunucu açılır ve debug alıcısına `--es internalUrl http://10.0.2.2:<port>
 --es token <sahte-token>` verilir. Gerçek token adb komutuna yazılmaz.
 `adb shell` komutlarını heredoc içinden çalıştırırken `</dev/null` ekle;
 yoksa adb betiğin geri kalanını stdin'den yutar.
+
+Dokunuş gecikmesini debug derlemeyle ölçme: hata ayıklanabilir derlemede
+ART AOT uygulamaz, soğuk istek 3-4 kat yavaş çıkar. `benchmark` derlemesi
+`baseline-prof.txt`'yi içerir (profileinstaller).
 
 Saatteki hata durumları: soluk değer (10 dk), "token reddedildi" ekranı
 (`TileStateStore.authRejected`, yeni config ya da başarılı okuma temizler),

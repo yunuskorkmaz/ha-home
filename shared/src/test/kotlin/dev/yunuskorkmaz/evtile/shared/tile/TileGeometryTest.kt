@@ -69,10 +69,19 @@ class TileGeometryTest {
 
         val long = values("Ekranlı Sıcaklık Sensörü", "25.4°", "36%")
         val labelWidth = TileGeometryFitter.valueLabelWidth(long, 150f)
-        assertEquals(150f - TileGeometryFitter.valuesWidth(long) - TileDimens.VALUE_GAP, labelWidth)
+        assertEquals(150f - 2 * TileDimens.VALUE_CARD_PADDING - TileGeometryFitter.valuesWidth(long) - TileDimens.VALUE_GAP, labelWidth)
 
         // Değerler satırı neredeyse dolduruyorsa etiket hiç çizilmez
         assertEquals(0f, TileGeometryFitter.valueLabelWidth(values("Salon", "1234.5 kWh", "99.9 %"), 150f))
+    }
+
+    @Test
+    fun `smaller text size fits more rows`() {
+        // Yazı ağırlıklı düzen: sınırı yazı yükseklikleri belirler (düğmeler ölçeklenmez).
+        val rows = List(8) { values("Oda$it") } + text
+        val normal = TileGeometryFitter.fit(watch7, rows, TileMetrics(1f))
+        val xsmall = TileGeometryFitter.fit(watch7, rows, TileMetrics(0.8f))
+        assertTrue("normal=${normal.visibleRows} xsmall=${xsmall.visibleRows}", xsmall.visibleRows > normal.visibleRows)
     }
 
     @Test

@@ -5,6 +5,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -34,6 +36,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -50,6 +53,7 @@ import dev.yunuskorkmaz.evtile.shared.config.ButtonRow
 import dev.yunuskorkmaz.evtile.shared.config.TextMode
 import dev.yunuskorkmaz.evtile.shared.config.TextRow
 import dev.yunuskorkmaz.evtile.shared.config.TileConfig
+import dev.yunuskorkmaz.evtile.shared.config.TileIcon
 import dev.yunuskorkmaz.evtile.shared.config.TileRow
 import dev.yunuskorkmaz.evtile.shared.config.TitleRow
 import dev.yunuskorkmaz.evtile.shared.config.UnitStyle
@@ -57,6 +61,7 @@ import dev.yunuskorkmaz.evtile.shared.config.ValueItem
 import dev.yunuskorkmaz.evtile.shared.config.ValueRow
 import dev.yunuskorkmaz.evtile.shared.ha.EntityState
 import dev.yunuskorkmaz.evtile.shared.ha.ServiceMapping
+import dev.yunuskorkmaz.evtile.shared.tile.TileIcons
 
 private const val MAX_DECIMALS = 3
 
@@ -214,6 +219,7 @@ private fun ButtonItemEditor(
                 onChange(item.copy(label = it))
             }
             ActionChooser(item) { onChange(item.copy(action = it)) }
+            IconChooser(item) { onChange(item.copy(icon = it)) }
         }
     }
 }
@@ -269,6 +275,57 @@ private fun ActionChooser(item: ButtonItem, onSelect: (ActionType) -> Unit) {
         }
     }
 }
+
+// AUTO: domain'e göre (önizlemede görünür), NONE: simgesiz, etiket iki satır.
+@Composable
+private fun IconChooser(item: ButtonItem, onSelect: (TileIcon) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    val resolved = TileIcons.resolve(item.icon, item.entityId)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.row_icon), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+        TextButton(onClick = { expanded = true }) {
+            TileIcons.drawable(resolved)?.let {
+                Icon(painterResource(it), contentDescription = null, modifier = Modifier.size(Dimens.iconChoiceSize))
+                Spacer(Modifier.width(Dimens.inlineSpacing))
+            }
+            Text(iconName(item.icon))
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            (listOf(TileIcon.AUTO, TileIcon.NONE) + TileIcons.selectable).forEach { option ->
+                DropdownMenuItem(
+                    text = { Text(iconName(option)) },
+                    leadingIcon = TileIcons.drawable(TileIcons.resolve(option, item.entityId).takeIf { option != TileIcon.NONE } ?: TileIcon.NONE)?.let {
+                        { Icon(painterResource(it), contentDescription = null, modifier = Modifier.size(Dimens.iconChoiceSize)) }
+                    },
+                    onClick = {
+                        onSelect(option)
+                        expanded = false
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun iconName(icon: TileIcon): String = stringResource(
+    when (icon) {
+        TileIcon.AUTO -> R.string.icon_auto
+        TileIcon.NONE -> R.string.icon_none
+        TileIcon.LIGHT -> R.string.icon_light
+        TileIcon.POWER -> R.string.icon_power
+        TileIcon.FAN -> R.string.icon_fan
+        TileIcon.BLINDS -> R.string.icon_blinds
+        TileIcon.LOCK -> R.string.icon_lock
+        TileIcon.DOOR -> R.string.icon_door
+        TileIcon.SCENE -> R.string.icon_scene
+        TileIcon.PLAY -> R.string.icon_play
+        TileIcon.TV -> R.string.icon_tv
+        TileIcon.SPEAKER -> R.string.icon_speaker
+        TileIcon.BUTTON -> R.string.icon_button
+        TileIcon.HOME -> R.string.icon_home
+    },
+)
 
 @Composable
 private fun LabelField(

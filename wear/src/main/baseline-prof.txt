@@ -1,0 +1,14 @@
+# Baseline profile (elle yazılmış kurallar). Amaç: süreç kapalıyken gelen ilk tile
+# isteğinin (dokunuş dahil) JIT/yorumlama beklemeden AOT derlenmiş kodla çalışması.
+# Kütüphaneler (protolayout, tiles, coroutines, datastore, work) kendi profillerini
+# taşır; burada uygulamanın kendi kodu ve profil taşımayan kotlinx.serialization var.
+#
+# H: sıcak (sık çalışan), S: başlangıçta çalışan, P: başlangıç sonrası çalışan
+
+# Uygulama: saat ve ortak modül
+HSPLdev/yunuskorkmaz/evtile/**->**(**)**
+Ldev/yunuskorkmaz/evtile/**;
+
+# kotlinx.serialization (config ve önbellek JSON'u her istekte çözülür)
+HSPLkotlinx/serialization/**->**(**)**
+Lkotlinx/serialization/**;

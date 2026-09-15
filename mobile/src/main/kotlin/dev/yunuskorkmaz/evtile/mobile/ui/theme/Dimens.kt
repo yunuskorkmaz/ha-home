@@ -20,4 +20,5 @@ object Dimens {
     val listRowMinHeight = 56.dp
     val dragHandleSize = 24.dp
     val stepperValueWidth = 32.dp
+    val iconChoiceSize = 20.dp
 }

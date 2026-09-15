@@ -15,6 +15,16 @@ android {
         versionName = "0.1.0"
     }
 
+    buildTypes {
+        // Ölçüm için: release gibi (debuggable değil, profil derlemesi uygulanır) ama
+        // debug anahtarıyla imzalı; release anahtarı gerektirmeden cihaza kurulur.
+        create("benchmark") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("release")
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -33,6 +43,8 @@ dependencies {
     implementation(libs.kotlinx.coroutines.guava)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.work.runtime.ktx)
+    // src/main/baseline-prof.txt'yi ilk çalıştırmada ART profiline yazar (Play dışı kurulumda da).
+    implementation(libs.androidx.profileinstaller)
     implementation(libs.wear.tiles.tooling.preview)
     implementation(libs.wear.tooling.preview)
     debugImplementation(libs.wear.tiles.tooling)

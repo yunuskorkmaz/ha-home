@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -43,6 +45,8 @@ import dev.yunuskorkmaz.evtile.shared.tile.TileContent
 import dev.yunuskorkmaz.evtile.shared.tile.TileDimens
 import dev.yunuskorkmaz.evtile.shared.tile.TileGeometry
 import dev.yunuskorkmaz.evtile.shared.tile.TileGeometryFitter
+import dev.yunuskorkmaz.evtile.shared.tile.TileIcons
+import dev.yunuskorkmaz.evtile.shared.tile.TileMetrics
 import dev.yunuskorkmaz.evtile.shared.tile.TileTheme
 
 // Saatteki tile'ın telefondaki yuvarlak taklidi. ProtoLayout değil; saatle aynı
@@ -78,6 +82,8 @@ fun TilePreview(
         }
 
         val visible = content.rows.take(geometry.visibleRows)
+        val metrics = content.metrics
+        val valueColor = Color(if (content.stale) TileTheme.SECONDARY_TEXT else TileTheme.HEADER_VALUE)
         Column(
             modifier = Modifier.offset(y = d(geometry.verticalOffset)),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -99,37 +105,44 @@ fun TilePreview(
                         },
                     contentAlignment = Alignment.Center,
                 ) {
-                    val width = d(geometry.rowWidths[index])
+                    val rowWidth = geometry.rowWidths[index]
+                    val width = d(rowWidth)
                     when (row) {
-                        is RowContent.Values -> Box(Modifier.width(width).height(d(TileDimens.VALUE_ROW_HEIGHT)), contentAlignment = Alignment.Center) {
+                        is RowContent.Values -> Box(
+                            Modifier
+                                .width(width)
+                                .height(d(metrics.valueRowHeight))
+                                .background(Color(TileTheme.VALUE_CARD), RoundedCornerShape(d(TileDimens.VALUE_CARD_CORNER * metrics.scale))),
+                            contentAlignment = Alignment.Center,
+                        ) {
                             // Saatteki gibi: değerler önce, etiket kalan alana.
-                            val labelWidth = TileGeometryFitter.valueLabelWidth(row, geometry.rowWidths[index])
+                            val labelWidth = TileGeometryFitter.valueLabelWidth(row, rowWidth, metrics)
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 if (labelWidth > 0) {
                                     Box(Modifier.width(d(labelWidth)), contentAlignment = Alignment.CenterEnd) {
-                                        Line(row.label, s(TileDimens.VALUE_LABEL_TEXT), Color(TileTheme.SECONDARY_TEXT))
+                                        Line(row.label, s(metrics.valueLabelText), Color(TileTheme.SECONDARY_TEXT))
                                     }
                                     Spacer(Modifier.width(d(TileDimens.VALUE_GAP)))
                                 }
-                                Line(row.values.joinToString(TileContent.VALUE_SEPARATOR), s(TileDimens.VALUE_TEXT), Color(TileTheme.HEADER_VALUE), bold = true)
+                                Line(row.values.joinToString(TileContent.VALUE_SEPARATOR), s(metrics.valueText), valueColor, bold = true)
                             }
                         }
                         is RowContent.BigValue -> Column(
-                            modifier = Modifier.width(width).height(d(TileDimens.BIG_VALUE_ROW_HEIGHT)),
+                            modifier = Modifier.width(width).height(d(metrics.bigValueRowHeight)),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center,
                         ) {
-                            Line(row.value, s(TileDimens.BIG_VALUE_TEXT), Color(TileTheme.HEADER_VALUE), bold = true)
-                            if (row.label.isNotEmpty()) Line(row.label, s(TileDimens.BIG_VALUE_LABEL_TEXT), Color(TileTheme.SECONDARY_TEXT))
+                            Line(row.value, s(metrics.bigValueText), valueColor, bold = true)
+                            if (row.label.isNotEmpty()) Line(row.label, s(metrics.bigValueLabelText), Color(TileTheme.SECONDARY_TEXT))
                         }
-                        is RowContent.Title -> Box(Modifier.width(width).height(d(TileDimens.TITLE_ROW_HEIGHT)), contentAlignment = Alignment.Center) {
-                            Line(row.text, s(TileDimens.TITLE_TEXT), Color(TileTheme.HEADER_VALUE), bold = true)
+                        is RowContent.Title -> Box(Modifier.width(width).height(d(metrics.titleRowHeight)), contentAlignment = Alignment.Center) {
+                            Line(row.text, s(metrics.titleText), Color(TileTheme.HEADER_VALUE), bold = true)
                         }
-                        is RowContent.Text -> Box(Modifier.width(width).height(d(TileDimens.TEXT_ROW_HEIGHT)), contentAlignment = Alignment.Center) {
-                            Line(row.text, s(TileDimens.TEXT_ROW_TEXT), Color(TileTheme.SECONDARY_TEXT))
+                        is RowContent.Text -> Box(Modifier.width(width).height(d(metrics.textRowHeight)), contentAlignment = Alignment.Center) {
+                            Line(row.text, s(metrics.textRowText), Color(TileTheme.SECONDARY_TEXT))
                         }
                         is RowContent.Buttons -> Row(horizontalArrangement = Arrangement.spacedBy(d(TileDimens.BUTTON_GAP))) {
-                            row.buttons.forEach { PreviewButton(it, geometry.buttonSize, accent, d, s) }
+                            row.buttons.forEach { PreviewButton(it, geometry.buttonSize, accent, metrics, d, s) }
                         }
                     }
                 }
@@ -147,20 +160,31 @@ private fun rowDescription(row: RowContent): String = when (row) {
 }
 
 @Composable
-private fun PreviewButton(cell: ButtonCell, size: Float, accent: Color, d: (Float) -> Dp, s: (Float) -> TextUnit) {
+private fun PreviewButton(cell: ButtonCell, size: Float, accent: Color, metrics: TileMetrics, d: (Float) -> Dp, s: (Float) -> TextUnit) {
     val shape = RoundedCornerShape(d(TileDimens.BUTTON_CORNER))
-    val fill = if (cell.active) accent else Color(TileTheme.BUTTON_INACTIVE_FILL)
-    var modifier = Modifier.size(d(size)).background(fill, shape)
-    if (!cell.active) {
-        modifier = modifier.border(d(TileDimens.BUTTON_BORDER), Color(TileTheme.BUTTON_INACTIVE_BORDER), shape)
+    val fill = when {
+        cell.active -> accent
+        !cell.actionable -> Color(TileTheme.BUTTON_PASSIVE_FILL)
+        else -> Color(TileTheme.BUTTON_INACTIVE_FILL)
     }
-    val labelColor = when {
-        !cell.actionable -> TileTheme.BUTTON_PASSIVE_LABEL
-        cell.active -> TileTheme.BUTTON_ACTIVE_LABEL
-        else -> TileTheme.BUTTON_INACTIVE_LABEL
-    }
-    Box(modifier.padding(horizontal = d(TileDimens.BUTTON_LABEL_PADDING)), contentAlignment = Alignment.Center) {
-        Line(cell.label, s(TileDimens.BUTTON_LABEL_TEXT), Color(labelColor), maxLines = TileDimens.BUTTON_LABEL_MAX_LINES)
+    val labelColor = Color(
+        when {
+            !cell.actionable -> TileTheme.BUTTON_PASSIVE_LABEL
+            cell.active -> TileTheme.BUTTON_ACTIVE_LABEL
+            else -> TileTheme.BUTTON_INACTIVE_LABEL
+        },
+    )
+    val icon = TileIcons.drawable(cell.icon)
+    Column(
+        modifier = Modifier.size(d(size)).background(fill, shape).padding(horizontal = d(TileDimens.BUTTON_LABEL_PADDING)),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        if (icon != null) {
+            Icon(painterResource(icon), contentDescription = null, tint = labelColor, modifier = Modifier.size(d(metrics.buttonIconSize)))
+            Spacer(Modifier.height(d(TileDimens.BUTTON_ICON_GAP)))
+        }
+        Line(cell.label, s(metrics.buttonLabelText), labelColor, maxLines = if (icon != null) 1 else TileDimens.BUTTON_LABEL_MAX_LINES)
     }
 }
 

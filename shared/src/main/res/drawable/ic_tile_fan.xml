@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Üç pervane kanadı: aynı elips 120° döndürülerek. -->
+    <group android:pivotX="12" android:pivotY="12" android:rotation="0">
+        <path android:fillColor="#FFFFFFFF" android:pathData="M12,2.5a3,5 0 1,0 0.001,0z" />
+    </group>
+    <group android:pivotX="12" android:pivotY="12" android:rotation="120">
+        <path android:fillColor="#FFFFFFFF" android:pathData="M12,2.5a3,5 0 1,0 0.001,0z" />
+    </group>
+    <group android:pivotX="12" android:pivotY="12" android:rotation="240">
+        <path android:fillColor="#FFFFFFFF" android:pathData="M12,2.5a3,5 0 1,0 0.001,0z" />
+    </group>
+    <path android:fillColor="#FFFFFFFF" android:pathData="M10,12a2,2 0 1,0 4,0a2,2 0 1,0 -4,0z" />
+</vector>

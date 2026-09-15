@@ -19,6 +19,8 @@ object TileDimens {
     const val BUTTON_BORDER = 1f
     const val BUTTON_LABEL_PADDING = 2f
     const val BUTTON_LABEL_TEXT = 10f
+    const val BUTTON_ICON_SIZE = 20f
+    const val BUTTON_ICON_GAP = 2f
 
     // Uzun etiket ("Çalışma odası") iki satıra bölünür; tek kelime yine "…" ile kesilir.
     const val BUTTON_LABEL_MAX_LINES = 2
@@ -36,6 +38,10 @@ object TileDimens {
     const val VALUE_LABEL_TEXT = 11f
     const val VALUE_GAP = 8f
     const val VALUE_ROW_MIN_WIDTH = 96f
+
+    // Değer satırı yuvarlatılmış kart içinde çizilir.
+    const val VALUE_CARD_CORNER = 13f
+    const val VALUE_CARD_PADDING = 10f
 
     // Değerlere yer kalınca etikete verilen en dar alan; daha azsa etiket çizilmez.
     const val VALUE_LABEL_MIN_WIDTH = 24f
