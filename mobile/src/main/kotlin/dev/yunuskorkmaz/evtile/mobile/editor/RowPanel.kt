@@ -27,6 +27,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -50,8 +51,10 @@ import dev.yunuskorkmaz.evtile.shared.config.ActionType
 import dev.yunuskorkmaz.evtile.shared.config.BigValueRow
 import dev.yunuskorkmaz.evtile.shared.config.ButtonItem
 import dev.yunuskorkmaz.evtile.shared.config.ButtonRow
+import dev.yunuskorkmaz.evtile.shared.config.ButtonStyle
 import dev.yunuskorkmaz.evtile.shared.config.TextMode
 import dev.yunuskorkmaz.evtile.shared.config.TextRow
+import dev.yunuskorkmaz.evtile.shared.config.TextSize
 import dev.yunuskorkmaz.evtile.shared.config.TileConfig
 import dev.yunuskorkmaz.evtile.shared.config.TileIcon
 import dev.yunuskorkmaz.evtile.shared.config.TileRow
@@ -99,12 +102,17 @@ fun RowPanel(
             if (truncated) Warning(R.string.row_truncated)
 
             when (row) {
-                is TitleRow -> LabelField(row.text, R.string.row_title_text, tooLong = false) { onChange(row.copy(text = it)) }
+                is TitleRow -> {
+                    LabelField(row.text, R.string.row_title_text, tooLong = false) { onChange(row.copy(text = it)) }
+                    RowSize(row.textSize) { onChange(row.copy(textSize = it)) }
+                }
 
                 is ValueRow -> {
                     LabelField(row.label, R.string.row_label, tooLong = LayoutEdits.isRowLabelTooLong(row.label)) {
                         onChange(row.copy(label = it))
                     }
+                    RowSize(row.textSize) { onChange(row.copy(textSize = it)) }
+                    SwitchRow(R.string.row_card, row.card) { onChange(row.copy(card = it)) }
                     row.values.forEachIndexed { index, item ->
                         HorizontalDivider()
                         ValueItemEditor(
@@ -128,6 +136,7 @@ fun RowPanel(
 
                 is BigValueRow -> {
                     LabelField(row.label, R.string.row_label, tooLong = false) { onChange(row.copy(label = it)) }
+                    RowSize(row.textSize) { onChange(row.copy(textSize = it)) }
                     ValueItemEditor(
                         item = row.value,
                         entity = entity(row.value.entityId),
@@ -138,6 +147,11 @@ fun RowPanel(
                 }
 
                 is ButtonRow -> {
+                    Choice(
+                        options = listOf(ButtonStyle.SQUARE to R.string.button_style_square, ButtonStyle.PILL to R.string.button_style_pill),
+                        selected = row.style,
+                    ) { onChange(row.copy(style = it)) }
+                    RowSize(row.textSize) { onChange(row.copy(textSize = it)) }
                     row.buttons.forEachIndexed { index, item ->
                         if (index > 0) HorizontalDivider()
                         ButtonItemEditor(
@@ -166,6 +180,7 @@ fun RowPanel(
                         selected = row.mode,
                     ) { onChange(row.copy(mode = it)) }
                     LabelField(row.prefix, R.string.dialog_footer_prefix, tooLong = false) { onChange(row.copy(prefix = it)) }
+                    RowSize(row.textSize) { onChange(row.copy(textSize = it)) }
                 }
             }
         }
@@ -193,6 +208,7 @@ private fun ValueItemEditor(
             options = listOf(UnitStyle.SHORT to R.string.unit_short, UnitStyle.FULL to R.string.unit_full, UnitStyle.NONE to R.string.unit_none),
             selected = item.unit,
         ) { onChange(item.copy(unit = it)) }
+        ItemSize(item.textSize) { onChange(item.copy(textSize = it)) }
     }
 }
 
@@ -220,6 +236,7 @@ private fun ButtonItemEditor(
             }
             ActionChooser(item) { onChange(item.copy(action = it)) }
             IconChooser(item) { onChange(item.copy(icon = it)) }
+            ItemSize(item.textSize) { onChange(item.copy(textSize = it)) }
         }
     }
 }
@@ -273,6 +290,22 @@ private fun ActionChooser(item: ButtonItem, onSelect: (ActionType) -> Unit) {
                 })
             }
         }
+    }
+}
+
+@Composable
+private fun RowSize(value: TextSize?, onChange: (TextSize?) -> Unit) =
+    TextSizeChooser(stringResource(R.string.text_size_row), value, stringResource(R.string.text_size_inherit_tile), onChange)
+
+@Composable
+private fun ItemSize(value: TextSize?, onChange: (TextSize?) -> Unit) =
+    TextSizeChooser(stringResource(R.string.text_size_item), value, stringResource(R.string.text_size_inherit_row), onChange)
+
+@Composable
+private fun SwitchRow(@StringRes label: Int, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Text(stringResource(label), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+        Switch(checked = checked, onCheckedChange = onChange)
     }
 }
 

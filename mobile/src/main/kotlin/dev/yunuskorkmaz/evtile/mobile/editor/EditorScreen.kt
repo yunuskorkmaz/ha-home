@@ -96,7 +96,6 @@ fun EditorScreen(
         TileGeometryFitter.fit(
             ScreenShape(Dimens.PREVIEW_WATCH_DIAMETER_DP, Dimens.PREVIEW_WATCH_DIAMETER_DP, isRound = true),
             content.rows,
-            content.metrics,
         )
     }
     var templateSheet by remember { mutableStateOf<TemplateMode?>(null) }
@@ -424,21 +423,12 @@ private fun StatusCard(text: String, action: String, onAction: () -> Unit) {
 
 @Composable
 private fun TextSizePicker(selected: TextSize, onSelect: (TextSize) -> Unit) {
-    val options = listOf(
-        TextSize.XSMALL to R.string.text_size_xsmall,
-        TextSize.SMALL to R.string.text_size_small,
-        TextSize.NORMAL to R.string.text_size_normal,
-        TextSize.LARGE to R.string.text_size_large,
+    TextSizeChooser(
+        label = stringResource(R.string.text_size_tile_hint),
+        selected = selected,
+        inheritLabel = null,
+        onSelect = { it?.let(onSelect) },
     )
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-        options.forEachIndexed { index, (size, label) ->
-            SegmentedButton(
-                selected = size == selected,
-                onClick = { onSelect(size) },
-                shape = SegmentedButtonDefaults.itemShape(index, options.size),
-            ) { Text(stringResource(label), maxLines = 1) }
-        }
-    }
 }
 
 @Composable

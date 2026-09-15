@@ -78,10 +78,28 @@ class TileGeometryTest {
     @Test
     fun `smaller text size fits more rows`() {
         // Yazı ağırlıklı düzen: sınırı yazı yükseklikleri belirler (düğmeler ölçeklenmez).
-        val rows = List(8) { values("Oda$it") } + text
-        val normal = TileGeometryFitter.fit(watch7, rows, TileMetrics(1f))
-        val xsmall = TileGeometryFitter.fit(watch7, rows, TileMetrics(0.8f))
+        fun rows(scale: Float) = List(8) { RowContent.Values(0, "Oda$it", listOf("25.4°", "36%"), scale, listOf(scale, scale)) } +
+            RowContent.Text(0, "Zil 01:28", scale)
+        val normal = TileGeometryFitter.fit(watch7, rows(1f))
+        val xsmall = TileGeometryFitter.fit(watch7, rows(0.7f))
         assertTrue("normal=${normal.visibleRows} xsmall=${xsmall.visibleRows}", xsmall.visibleRows > normal.visibleRows)
+    }
+
+    @Test
+    fun `value row height follows its largest item`() {
+        val mixed = RowContent.Values(0, "Salon", listOf("25.4°", "36%"), labelScale = 0.8f, valueScales = listOf(1.3f, 0.8f))
+        assertEquals(TileDimens.VALUE_ROW_HEIGHT * 1.3f, TileGeometryFitter.rowHeight(mixed, 56f))
+    }
+
+    @Test
+    fun `pill buttons share the row width and fit long labels better`() {
+        fun cells(n: Int) = (0 until n).map { ButtonCell("row:0:$it", "Çalışma odası", active = false, actionable = true, icon = dev.yunuskorkmaz.evtile.shared.config.TileIcon.LIGHT) }
+        val two = RowContent.Buttons(0, cells(2), dev.yunuskorkmaz.evtile.shared.config.ButtonStyle.PILL)
+        val g = TileGeometryFitter.fit(watch7, listOf(values(), two, text))
+
+        assertEquals(3, g.visibleRows)
+        assertTrue(g.rowWidths[1] in TileDimens.PILL_MIN_WIDTH..TileDimens.PILL_MAX_WIDTH)
+        assertEquals(TileDimens.PILL_HEIGHT, TileGeometryFitter.rowHeight(two, 56f))
     }
 
     @Test

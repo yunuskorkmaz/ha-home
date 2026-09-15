@@ -22,6 +22,13 @@ object TileDimens {
     const val BUTTON_ICON_SIZE = 20f
     const val BUTTON_ICON_GAP = 2f
 
+    // Hap düğme: yükseklik dokunma hedefi kadar, genişlik satırda paylaşılır.
+    const val PILL_HEIGHT = 48f
+    const val PILL_MIN_WIDTH = 64f
+    const val PILL_MAX_WIDTH = 150f
+    const val PILL_PADDING = 10f
+    const val PILL_ICON_GAP = 6f
+
     // Uzun etiket ("Çalışma odası") iki satıra bölünür; tek kelime yine "…" ile kesilir.
     const val BUTTON_LABEL_MAX_LINES = 2
 

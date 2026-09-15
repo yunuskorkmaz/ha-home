@@ -26,6 +26,7 @@ import dev.yunuskorkmaz.evtile.shared.tile.RowContent
 import dev.yunuskorkmaz.evtile.shared.tile.ScreenShape
 import dev.yunuskorkmaz.evtile.shared.tile.TileContent
 import dev.yunuskorkmaz.evtile.shared.tile.TileDimens
+import dev.yunuskorkmaz.evtile.shared.config.ButtonStyle
 import dev.yunuskorkmaz.evtile.shared.config.TileIcon
 import dev.yunuskorkmaz.evtile.shared.tile.TileGeometryFitter
 import dev.yunuskorkmaz.evtile.shared.tile.TileIcons
@@ -61,8 +62,7 @@ fun tileLayout(context: Context, deviceParameters: DeviceParameters, content: Ti
         heightDp = deviceParameters.screenHeightDp.toFloat(),
         isRound = deviceParameters.screenShape == DeviceParametersBuilders.SCREEN_SHAPE_ROUND,
     )
-    val metrics = content.metrics
-    val geometry = TileGeometryFitter.fit(screen, content.rows, metrics)
+    val geometry = TileGeometryFitter.fit(screen, content.rows)
     val accent = content.accentColor ?: TileTheme.DEFAULT_ACCENT
     val valueColor = if (content.stale) TileTheme.SECONDARY_TEXT else TileTheme.HEADER_VALUE
     val stateLabels = StateLabels(context.getString(R.string.a11y_on), context.getString(R.string.a11y_off))
@@ -75,11 +75,15 @@ fun tileLayout(context: Context, deviceParameters: DeviceParameters, content: Ti
         val width = geometry.rowWidths[index]
         column.addContent(
             when (row) {
-                is RowContent.Values -> valueRow(row, width, valueColor, metrics)
-                is RowContent.BigValue -> bigValueRow(row, width, valueColor, metrics)
-                is RowContent.Title -> textBox(row.text, width, metrics.titleRowHeight, metrics.titleText, TileTheme.HEADER_VALUE, bold = true)
-                is RowContent.Text -> textBox(row.text, width, metrics.textRowHeight, metrics.textRowText, TileTheme.SECONDARY_TEXT)
-                is RowContent.Buttons -> buttonRow(row, geometry.buttonSize, accent, stateLabels, metrics)
+                is RowContent.Values -> valueRow(row, width, valueColor)
+                is RowContent.BigValue -> bigValueRow(row, width, valueColor)
+                is RowContent.Title -> TileMetrics(row.scale).let {
+                    textBox(row.text, width, it.titleRowHeight, it.titleText, TileTheme.HEADER_VALUE, bold = true)
+                }
+                is RowContent.Text -> TileMetrics(row.scale).let {
+                    textBox(row.text, width, it.textRowHeight, it.textRowText, TileTheme.SECONDARY_TEXT)
+                }
+                is RowContent.Buttons -> buttonRow(row, geometry.buttonSize, width, accent, stateLabels)
             },
         )
     }
@@ -98,42 +102,50 @@ fun tileLayout(context: Context, deviceParameters: DeviceParameters, content: Ti
         .build()
 }
 
-// "Salon  25.4°  36%" yuvarlatılmış kart içinde: değerler önce yerleşir, etiket
-// kalan alana sığar ("…" ile kesilir).
-private fun valueRow(row: RowContent.Values, width: Float, valueColor: Int, metrics: TileMetrics): LayoutElement {
-    val labelWidth = TileGeometryFitter.valueLabelWidth(row, width, metrics)
+// "Salon  25.4°  36%": değerler önce yerleşir (her biri kendi yazı boyutuyla), etiket
+// kalan alana sığar ("…" ile kesilir). Kart açıksa yuvarlatılmış arka plan.
+private fun valueRow(row: RowContent.Values, width: Float, valueColor: Int): LayoutElement {
+    val labelWidth = TileGeometryFitter.valueLabelWidth(row, width)
     val line = Row.Builder().setVerticalAlignment(LayoutElementBuilders.VERTICAL_ALIGN_CENTER)
     if (labelWidth > 0) {
         line.addContent(
             Box.Builder()
                 .setWidth(dp(labelWidth))
                 .setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_END)
-                .addContent(text(row.label, metrics.valueLabelText, TileTheme.SECONDARY_TEXT, maxLines = 1))
+                .addContent(text(row.label, TileDimens.VALUE_LABEL_TEXT * row.labelScale, TileTheme.SECONDARY_TEXT, maxLines = 1))
                 .build(),
         )
         line.addContent(Spacer.Builder().setWidth(dp(TileDimens.VALUE_GAP)).build())
     }
-    line.addContent(text(row.values.joinToString(TileContent.VALUE_SEPARATOR), metrics.valueText, valueColor, maxLines = 1, bold = true))
+    row.values.forEachIndexed { index, value ->
+        if (index > 0) line.addContent(Spacer.Builder().setWidth(dp(TileDimens.VALUE_GAP)).build())
+        line.addContent(text(value, TileDimens.VALUE_TEXT * row.valueScale(index), valueColor, maxLines = 1, bold = true))
+    }
     val description = listOf(row.label, row.values.joinToString(", ")).filter { it.isNotEmpty() }.joinToString(": ")
-    return Box.Builder()
-        .setWidth(dp(width))
-        .setHeight(dp(metrics.valueRowHeight))
-        .setModifiers(
-            ModifiersBuilders.Modifiers.Builder()
-                .setBackground(
-                    ModifiersBuilders.Background.Builder()
-                        .setColor(argb(TileTheme.VALUE_CARD))
-                        .setCorner(ModifiersBuilders.Corner.Builder().setRadius(dp(TileDimens.VALUE_CARD_CORNER * metrics.scale)).build())
+    val modifiers = ModifiersBuilders.Modifiers.Builder()
+        .setSemantics(ModifiersBuilders.Semantics.Builder().setContentDescription(description).build())
+    if (row.card) {
+        modifiers.setBackground(
+            ModifiersBuilders.Background.Builder()
+                .setColor(argb(TileTheme.VALUE_CARD))
+                .setCorner(
+                    ModifiersBuilders.Corner.Builder()
+                        .setRadius(dp(TileGeometryFitter.rowHeight(row, 0f) / 2))
                         .build(),
                 )
-                .setSemantics(ModifiersBuilders.Semantics.Builder().setContentDescription(description).build())
                 .build(),
         )
+    }
+    return Box.Builder()
+        .setWidth(dp(width))
+        .setHeight(dp(TileGeometryFitter.rowHeight(row, 0f)))
+        .setModifiers(modifiers.build())
         .addContent(line.build())
         .build()
 }
 
-private fun bigValueRow(row: RowContent.BigValue, width: Float, valueColor: Int, metrics: TileMetrics): LayoutElement {
+private fun bigValueRow(row: RowContent.BigValue, width: Float, valueColor: Int): LayoutElement {
+    val metrics = TileMetrics(row.scale)
     val column = Column.Builder()
         .setWidth(dp(width))
         .setHeight(dp(metrics.bigValueRowHeight))
@@ -160,25 +172,37 @@ private fun semantics(description: String) =
         .setSemantics(ModifiersBuilders.Semantics.Builder().setContentDescription(description).build())
         .build()
 
-private fun buttonRow(row: RowContent.Buttons, size: Float, accent: Int, stateLabels: StateLabels, metrics: TileMetrics): LayoutElement {
+// pillWidth: hap satırında tek hapın genişliği (kare satırda kullanılmaz).
+private fun buttonRow(row: RowContent.Buttons, squareSize: Float, pillWidth: Float, accent: Int, stateLabels: StateLabels): LayoutElement {
     val builder = Row.Builder().setVerticalAlignment(LayoutElementBuilders.VERTICAL_ALIGN_CENTER)
     row.buttons.forEachIndexed { index, cell ->
         if (index > 0) builder.addContent(Spacer.Builder().setWidth(dp(TileDimens.BUTTON_GAP)).build())
-        builder.addContent(button(cell, size, accent, stateLabels, metrics))
+        builder.addContent(
+            if (row.style == ButtonStyle.PILL) {
+                button(cell, pillWidth, TileDimens.PILL_HEIGHT, TileDimens.PILL_HEIGHT / 2, accent, stateLabels, pill = true)
+            } else {
+                button(cell, squareSize, squareSize, TileDimens.BUTTON_CORNER, accent, stateLabels, pill = false)
+            },
+        )
     }
     return builder.build()
 }
 
-private fun button(cell: ButtonCell, size: Float, accent: Int, stateLabels: StateLabels, metrics: TileMetrics): LayoutElement {
+private fun button(
+    cell: ButtonCell,
+    width: Float,
+    height: Float,
+    corner: Float,
+    accent: Int,
+    stateLabels: StateLabels,
+    pill: Boolean,
+): LayoutElement {
+    val metrics = TileMetrics(cell.scale)
     val fill = when {
         cell.active -> accent
         !cell.actionable -> TileTheme.BUTTON_PASSIVE_FILL
         else -> TileTheme.BUTTON_INACTIVE_FILL
     }
-    val background = ModifiersBuilders.Background.Builder()
-        .setColor(argb(fill))
-        .setCorner(ModifiersBuilders.Corner.Builder().setRadius(dp(TileDimens.BUTTON_CORNER)).build())
-        .build()
     // Erişilebilirlik: aç/kapa entity'si "anahtar, açık/kapalı", sahne/buton "düğme".
     val semantics = ModifiersBuilders.Semantics.Builder().setContentDescription(cell.label)
     if (cell.actionable) {
@@ -190,7 +214,12 @@ private fun button(cell: ButtonCell, size: Float, accent: Int, stateLabels: Stat
         }
     }
     val modifiers = ModifiersBuilders.Modifiers.Builder()
-        .setBackground(background)
+        .setBackground(
+            ModifiersBuilders.Background.Builder()
+                .setColor(argb(fill))
+                .setCorner(ModifiersBuilders.Corner.Builder().setRadius(dp(corner)).build())
+                .build(),
+        )
         .setSemantics(semantics.build())
     // LoadAction yeni bir tile isteği tetikler; o istekte lastClickableId bu id olur.
     if (cell.actionable) {
@@ -206,23 +235,49 @@ private fun button(cell: ButtonCell, size: Float, accent: Int, stateLabels: Stat
         cell.active -> TileTheme.BUTTON_ACTIVE_LABEL
         else -> TileTheme.BUTTON_INACTIVE_LABEL
     }
-    // Simge varsa üstte simge, altta tek satır etiket; yoksa etiket iki satıra kadar.
-    val inner = Column.Builder()
-        .setWidth(dp(size - 2 * TileDimens.BUTTON_LABEL_PADDING))
-        .setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
     val hasIcon = cell.icon != TileIcon.NONE
-    if (hasIcon) {
-        inner.addContent(iconImage(cell.icon, metrics.buttonIconSize, labelColor))
-        inner.addContent(Spacer.Builder().setHeight(dp(TileDimens.BUTTON_ICON_GAP)).build())
+    val content = if (pill) {
+        // Hap: simge solda, etiket yanında iki satıra kadar.
+        val line = Row.Builder().setVerticalAlignment(LayoutElementBuilders.VERTICAL_ALIGN_CENTER)
+        if (hasIcon) {
+            line.addContent(iconImage(cell.icon, metrics.buttonIconSize, labelColor))
+            line.addContent(Spacer.Builder().setWidth(dp(TileDimens.PILL_ICON_GAP)).build())
+        }
+        line.addContent(
+            Box.Builder()
+                .setWidth(dp(TileGeometryFitter.pillLabelWidth(cell, width)))
+                .setHorizontalAlignment(if (hasIcon) LayoutElementBuilders.HORIZONTAL_ALIGN_START else LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
+                .addContent(
+                    text(
+                        cell.label,
+                        metrics.buttonLabelText,
+                        labelColor,
+                        maxLines = TileDimens.BUTTON_LABEL_MAX_LINES,
+                        align = if (hasIcon) LayoutElementBuilders.TEXT_ALIGN_START else LayoutElementBuilders.TEXT_ALIGN_CENTER,
+                    ),
+                )
+                .build(),
+        )
+        line.build()
+    } else {
+        // Kare: simge üstte, etiket altında tek satır; simgesizse etiket iki satıra kadar.
+        val inner = Column.Builder()
+            .setWidth(dp(width - 2 * TileDimens.BUTTON_LABEL_PADDING))
+            .setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
+        if (hasIcon) {
+            inner.addContent(iconImage(cell.icon, metrics.buttonIconSize, labelColor))
+            inner.addContent(Spacer.Builder().setHeight(dp(TileDimens.BUTTON_ICON_GAP)).build())
+        }
+        inner.addContent(
+            text(cell.label, metrics.buttonLabelText, labelColor, maxLines = if (hasIcon) 1 else TileDimens.BUTTON_LABEL_MAX_LINES),
+        )
+        inner.build()
     }
-    inner.addContent(
-        text(cell.label, metrics.buttonLabelText, labelColor, maxLines = if (hasIcon) 1 else TileDimens.BUTTON_LABEL_MAX_LINES),
-    )
     return Box.Builder()
-        .setWidth(dp(size))
-        .setHeight(dp(size))
+        .setWidth(dp(width))
+        .setHeight(dp(height))
         .setModifiers(modifiers.build())
-        .addContent(inner.build())
+        .addContent(content)
         .build()
 }
 
@@ -245,11 +300,18 @@ private fun fontStyle(sizeSp: Float, color: Int, bold: Boolean) =
         .setWeight(if (bold) LayoutElementBuilders.FONT_WEIGHT_BOLD else LayoutElementBuilders.FONT_WEIGHT_NORMAL)
         .build()
 
-private fun text(value: String, sizeSp: Float, color: Int, maxLines: Int, bold: Boolean = false): LayoutElement =
+private fun text(
+    value: String,
+    sizeSp: Float,
+    color: Int,
+    maxLines: Int,
+    bold: Boolean = false,
+    align: Int = LayoutElementBuilders.TEXT_ALIGN_CENTER,
+): LayoutElement =
     Text.Builder()
         .setText(value)
         .setMaxLines(maxLines)
-        .setMultilineAlignment(LayoutElementBuilders.TEXT_ALIGN_CENTER)
+        .setMultilineAlignment(align)
         .setOverflow(LayoutElementBuilders.TEXT_OVERFLOW_ELLIPSIZE)
         .setFontStyle(fontStyle(sizeSp, color, bold))
         .build()

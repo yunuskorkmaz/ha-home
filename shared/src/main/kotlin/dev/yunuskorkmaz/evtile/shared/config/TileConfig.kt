@@ -54,6 +54,10 @@ sealed interface TileRow
 data class ValueRow(
     val label: String = "",
     val values: List<ValueItem> = emptyList(),
+    // null: tile'ın yazı boyutu. Öğedeki boyut bunu da ezer.
+    val textSize: TextSize? = null,
+    // Yuvarlatılmış kart arka planı; kapalıyken değerler düz çizilir.
+    val card: Boolean = true,
 ) : TileRow
 
 @Serializable
@@ -62,6 +66,7 @@ data class ValueItem(
     val entityId: String = "",
     val decimals: Int = 1,
     val unit: UnitStyle = UnitStyle.SHORT,
+    val textSize: TextSize? = null,
 )
 
 // FULL "25.4 °C", SHORT "25.4°", NONE "25.4"
@@ -73,16 +78,25 @@ enum class UnitStyle { FULL, SHORT, NONE }
 data class BigValueRow(
     val label: String = "",
     val value: ValueItem = ValueItem(),
+    val textSize: TextSize? = null,
 ) : TileRow
 
 // Sabit başlık metni: "Salon", "Işıklar".
 @Serializable
 @SerialName("title")
-data class TitleRow(val text: String = "") : TileRow
+data class TitleRow(val text: String = "", val textSize: TextSize? = null) : TileRow
 
 @Serializable
 @SerialName("buttons")
-data class ButtonRow(val buttons: List<ButtonItem> = emptyList()) : TileRow
+data class ButtonRow(
+    val buttons: List<ButtonItem> = emptyList(),
+    val style: ButtonStyle = ButtonStyle.SQUARE,
+    val textSize: TextSize? = null,
+) : TileRow
+
+// SQUARE: kare düğme, simge üstte. PILL: geniş hap, simge solda etiket yanında
+// (uzun etiketler için; satırda 1-3 hap satır genişliğini paylaşır).
+enum class ButtonStyle { SQUARE, PILL }
 
 @Serializable
 data class ButtonItem(
@@ -90,14 +104,18 @@ data class ButtonItem(
     val label: String = "",
     val action: ActionType = ActionType.AUTO,
     val icon: TileIcon = TileIcon.AUTO,
+    val textSize: TextSize? = null,
 )
 
 // Yazı ölçeği. Düğme boyutu (dokunma hedefi) ölçekten etkilenmez.
+// Etkin boyut: öğe → satır → tile (ilk tanımlı olan).
 enum class TextSize(val scale: Float) {
+    XXSMALL(0.7f),
     XSMALL(0.8f),
     SMALL(0.9f),
     NORMAL(1f),
     LARGE(1.15f),
+    XLARGE(1.3f),
 }
 
 // Düğme simgesi. AUTO entity domain'inden seçilir, NONE simgesiz (etiket iki satır).
@@ -109,6 +127,7 @@ data class TextRow(
     val entityId: String = "",
     val mode: TextMode = TextMode.LAST_CHANGED,
     val prefix: String = "",
+    val textSize: TextSize? = null,
 ) : TileRow
 
 @Serializable

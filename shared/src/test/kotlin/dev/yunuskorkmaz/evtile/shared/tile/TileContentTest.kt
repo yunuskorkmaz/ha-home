@@ -51,7 +51,7 @@ class TileContentTest {
             ),
         ).rows.single()
 
-        assertEquals(RowContent.Values(0, "Salon", listOf("21,5°", "49%", "120 W")), row)
+        assertEquals(RowContent.Values(0, "Salon", listOf("21,5°", "49%", "120 W"), valueScales = listOf(1f, 1f, 1f)), row)
     }
 
     @Test
@@ -134,7 +134,7 @@ class TileContentTest {
         )
         val result = TileContent.from(tile, values, formatter = formatter, placeholder = "?")
 
-        assertEquals(RowContent.Values(0, "Salon", listOf("?", "21,5°")), result.rows[0])
+        assertEquals(RowContent.Values(0, "Salon", listOf("?", "21,5°"), valueScales = listOf(1f, 1f)), result.rows[0])
         assertEquals("?", (result.rows[1] as RowContent.Buttons).buttons.single().label)
         assertEquals(RowContent.Title(2, "?"), result.rows[2])
         assertEquals(RowContent.Text(3, "Kapı ?"), result.rows[3])
@@ -162,7 +162,30 @@ class TileContentTest {
             listOf(dev.yunuskorkmaz.evtile.shared.config.TileIcon.LIGHT, dev.yunuskorkmaz.evtile.shared.config.TileIcon.TV, dev.yunuskorkmaz.evtile.shared.config.TileIcon.NONE),
             icons,
         )
-        assertEquals(0.9f, result.metrics.scale)
+        assertTrue((result.rows.single() as RowContent.Buttons).buttons.all { it.scale == 0.9f })
+    }
+
+    @Test
+    fun `text size resolves item then row then tile`() {
+        val tile = TileConfig(
+            rows = listOf(
+                ValueRow(
+                    "Salon",
+                    listOf(ValueItem("sensor.temp", textSize = dev.yunuskorkmaz.evtile.shared.config.TextSize.XLARGE), ValueItem("sensor.humidity")),
+                    textSize = dev.yunuskorkmaz.evtile.shared.config.TextSize.SMALL,
+                    card = false,
+                ),
+                TextRow("binary_sensor.door"),
+            ),
+            textSize = dev.yunuskorkmaz.evtile.shared.config.TextSize.XXSMALL,
+        )
+        val result = TileContent.from(tile, values, formatter = formatter)
+        val row = result.rows[0] as RowContent.Values
+
+        assertEquals(0.9f, row.labelScale)
+        assertEquals(listOf(1.3f, 0.9f), row.valueScales)
+        assertEquals(false, row.card)
+        assertEquals(0.7f, (result.rows[1] as RowContent.Text).scale)
     }
 
     @Test

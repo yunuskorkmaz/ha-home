@@ -35,10 +35,20 @@
 
     <string name="editor_templates">Şablonlar</string>
     <string name="editor_section_text_size">Yazı boyutu</string>
+    <string name="text_size_xxsmall">En küçük</string>
     <string name="text_size_xsmall">Çok küçük</string>
     <string name="text_size_small">Küçük</string>
     <string name="text_size_normal">Normal</string>
     <string name="text_size_large">Büyük</string>
+    <string name="text_size_xlarge">Çok büyük</string>
+    <string name="text_size_tile_hint">Tüm tile</string>
+    <string name="text_size_row">Satırın yazı boyutu</string>
+    <string name="text_size_item">Bu öğenin yazı boyutu</string>
+    <string name="text_size_inherit_tile">Tile ile aynı</string>
+    <string name="text_size_inherit_row">Satır ile aynı</string>
+    <string name="row_card">Kart arka planı</string>
+    <string name="button_style_square">Kare</string>
+    <string name="button_style_pill">Hap (geniş)</string>
     <string name="row_icon">Simge</string>
     <string name="icon_auto">Otomatik</string>
     <string name="icon_none">Simgesiz</string>

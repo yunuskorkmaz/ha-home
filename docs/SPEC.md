@@ -536,3 +536,21 @@ liste (tile'da kaydırma yok).
   tipinde: debug (hata ayıklanabilir) derlemede soğuk dokunuş 280-380 ms,
   hata ayıklanamaz derlemede ~90 ms. Gerçek saatte (daha yavaş işlemci)
   profilin etkisi ayrıca ölçülmeli.
+
+### 7.8 Öğe başına yazı boyutu, hap düğme, kartsız değer
+
+- Yazı boyutu 6 kademe: En küçük 0.7, Çok küçük 0.8, Küçük 0.9, Normal 1.0,
+  Büyük 1.15, Çok büyük 1.3. Tile, satır (`textSize`) ve öğe
+  (`ValueItem.textSize`, `ButtonItem.textSize`) seviyesinde; etkin boyut
+  öğe → satır → tile sırasıyla ilk tanımlı olan. Editörde "Tile ile aynı" /
+  "Satır ile aynı" seçenekleri null'dur.
+- Değer satırının yüksekliği en büyük yazılı öğesine göre; her değer kendi
+  boyutunda çizilir ("25.4°" büyük, "83%" küçük olabilir).
+- `ValueRow.card`: yuvarlatılmış (hap biçimli) kart arka planı açık/kapalı.
+- `ButtonRow.style`: `SQUARE` (kare, simge üstte) ya da `PILL` (48dp yüksek
+  hap, simge solda, etiket iki satıra kadar; satır genişliği haplar
+  arasında paylaşılır, 64-150dp). Uzun etiketler için.
+- Yuvarlak ekrana sığdırma hesabı hap uçlarını (yarım daire) ve her satırın
+  kendi ölçeğini hesaba katar.
+- Emülatörde doğrulandı: en küçük yazıyla 5 oda iklimi + tam genişlik hap
+  düğme tek tile'a sığıyor.
