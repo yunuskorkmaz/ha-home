@@ -29,6 +29,16 @@ class StateRulesTest {
     }
 
     @Test
+    fun `values older than ten minutes are stale`() {
+        val ids = listOf("light.a", "sensor.b")
+        assertFalse(StateRules.isStale(null, ids, now))
+        assertFalse(StateRules.isStale(cache("light.a" to now - 9 * 60_000), ids, now))
+        assertTrue(StateRules.isStale(cache("light.a" to now - 1_000, "sensor.b" to now - 10 * 60_000), ids, now))
+        // Yeniden okunmak üzere geçersiz kılınan (TTL kadar geriye çekilen) değer soluk değil
+        assertFalse(StateRules.isStale(cache("light.a" to now - StateRules.VALUES_TTL_MS), ids, now))
+    }
+
+    @Test
     fun `expired overrides are dropped`() {
         val overrides = mapOf(
             "light.a" to ActiveOverride(active = true, at = now - 1_000),

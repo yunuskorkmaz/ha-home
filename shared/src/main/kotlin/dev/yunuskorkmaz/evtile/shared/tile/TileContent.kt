@@ -15,6 +15,8 @@ data class TileContent(
     val rows: List<RowContent>,
     // Geçersizse null; çizen taraf varsayılan vurgu rengini kullanır.
     val accentColor: Int?,
+    // Değerler uzun süredir güncellenemedi (HA'ya ulaşılamıyor); değerler soluk çizilir.
+    val stale: Boolean = false,
 ) {
     val isEmpty: Boolean
         get() = rows.isEmpty()
@@ -61,6 +63,8 @@ data class TileContent(
                                 active = activeOverrides[item.entityId]
                                     ?: ActiveState.isActive(item.entityId, values[item.entityId]?.state),
                                 actionable = ServiceMapping.resolve(item.entityId, item.action) != null,
+                                // Aç/kapa durumu olan domain: erişilebilirlikte "anahtar, açık/kapalı" okunur.
+                                toggleable = ActiveState.hasOnOffState(item.entityId),
                             )
                         }
                         .takeIf { it.isNotEmpty() }
@@ -115,4 +119,5 @@ data class ButtonCell(
     val active: Boolean,
     // false: domain aksiyon almıyor; düğme dokunulamaz çizilir.
     val actionable: Boolean,
+    val toggleable: Boolean = false,
 )

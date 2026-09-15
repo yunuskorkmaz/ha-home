@@ -28,6 +28,9 @@ object StateRules {
     // Bu süre içinde tile açılırsa ağa çıkılmaz.
     const val VALUES_TTL_MS = 60_000L
 
+    // Bu süreden eski değerler soluk çizilir (HA'ya uzun süredir ulaşılamıyor).
+    const val STALE_AFTER_MS = 10 * 60_000L
+
     // Servis işi çalışmazsa (öldürüldü, kota) optimistik görünüm sonsuza kalmasın.
     const val OVERRIDE_TTL_MS = 15_000L
 
@@ -40,6 +43,14 @@ object StateRules {
         entityIds.all { id ->
             val entry = cached?.entries?.get(id)
             entry != null && now - entry.fetchedAt in 0 until VALUES_TTL_MS
+        }
+
+    // Önbellekte olup STALE_AFTER_MS'ten eski entity varsa true. Hiç okunmamış
+    // entity ("--" gösterilir) soluk sayılmaz.
+    fun isStale(cached: CachedValues?, entityIds: Collection<String>, now: Long): Boolean =
+        entityIds.any { id ->
+            val entry = cached?.entries?.get(id)
+            entry != null && now - entry.fetchedAt >= STALE_AFTER_MS
         }
 
     fun liveOverrides(all: Map<String, ActiveOverride>, now: Long): Map<String, Boolean> =

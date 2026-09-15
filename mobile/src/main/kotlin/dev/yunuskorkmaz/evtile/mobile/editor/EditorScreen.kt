@@ -1,5 +1,8 @@
 package dev.yunuskorkmaz.evtile.mobile.editor
 
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -17,7 +20,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -36,6 +45,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,6 +54,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -59,6 +71,9 @@ import dev.yunuskorkmaz.evtile.shared.tile.ColorHex
 import dev.yunuskorkmaz.evtile.shared.tile.ScreenShape
 import dev.yunuskorkmaz.evtile.shared.tile.TileContent
 import dev.yunuskorkmaz.evtile.shared.tile.TileGeometryFitter
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -78,14 +93,52 @@ fun EditorScreen(
     }
     var templateSheet by remember { mutableStateOf<TemplateMode?>(null) }
     var confirmRemoveTile by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val shareTitle = stringResource(R.string.export_chooser_title)
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val text = withContext(Dispatchers.IO) {
+                    runCatching { context.contentResolver.openInputStream(uri)?.use { it.readBytes().decodeToString() } }.getOrNull()
+                }
+                viewModel.onImportFileRead(text)
+            }
+        }
+    }
+    val importedMessage = stringResource(R.string.import_done)
+    val invalidMessage = stringResource(R.string.import_invalid)
+    LaunchedEffect(state.importState) {
+        when (state.importState) {
+            ImportState.Imported -> snackbarHostState.showSnackbar(importedMessage)
+            ImportState.Invalid -> snackbarHostState.showSnackbar(invalidMessage)
+            else -> return@LaunchedEffect
+        }
+        viewModel.onDismissImport()
+    }
 
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.editor_title)) },
-                actions = { TextButton(onClick = onOpenConnection) { Text(stringResource(R.string.editor_connection)) } },
+                actions = {
+                    TextButton(onClick = onOpenConnection) { Text(stringResource(R.string.editor_connection)) }
+                    OverflowMenu(
+                        onExport = {
+                            val send = Intent(Intent.ACTION_SEND).apply {
+                                type = "application/json"
+                                putExtra(Intent.EXTRA_TEXT, viewModel.exportJson())
+                                putExtra(Intent.EXTRA_SUBJECT, EXPORT_SUBJECT)
+                            }
+                            context.startActivity(Intent.createChooser(send, shareTitle))
+                        },
+                        onImport = { importLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
+                    )
+                },
             )
         },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { innerPadding ->
         if (!state.loaded) {
             Box(Modifier.fillMaxSize().padding(innerPadding), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
@@ -180,6 +233,24 @@ fun EditorScreen(
         )
     }
 
+    (state.importState as? ImportState.Pending)?.let { pending ->
+        AlertDialog(
+            onDismissRequest = viewModel::onDismissImport,
+            title = { Text(stringResource(R.string.import_confirm_title)) },
+            text = {
+                Text(
+                    stringResource(
+                        R.string.import_confirm_text,
+                        pending.config.tiles.size,
+                        pending.config.tiles.sumOf { it.rows.size },
+                    ),
+                )
+            },
+            confirmButton = { TextButton(onClick = viewModel::onConfirmImport) { Text(stringResource(R.string.import_confirm)) } },
+            dismissButton = { TextButton(onClick = viewModel::onDismissImport) { Text(stringResource(R.string.dialog_cancel)) } },
+        )
+    }
+
     if (confirmRemoveTile) {
         AlertDialog(
             onDismissRequest = { confirmRemoveTile = false },
@@ -196,6 +267,28 @@ fun EditorScreen(
 }
 
 private enum class TemplateMode { NEW_TILE, REPLACE }
+
+private const val EXPORT_SUBJECT = "ev-tile.json"
+
+@Composable
+private fun OverflowMenu(onExport: () -> Unit, onImport: () -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { expanded = true }) {
+            Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.editor_more))
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            DropdownMenuItem(text = { Text(stringResource(R.string.export_layout)) }, onClick = {
+                expanded = false
+                onExport()
+            })
+            DropdownMenuItem(text = { Text(stringResource(R.string.import_layout)) }, onClick = {
+                expanded = false
+                onImport()
+            })
+        }
+    }
+}
 
 @Composable
 private fun TileTabs(count: Int, selected: Int, onSelect: (Int) -> Unit, onAdd: () -> Unit) {

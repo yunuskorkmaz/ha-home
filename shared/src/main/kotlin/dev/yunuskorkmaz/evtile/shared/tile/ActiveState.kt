@@ -15,6 +15,9 @@ object ActiveState {
         "cover" to setOf("open", "opening"),
     )
 
+    fun hasOnOffState(entityId: String): Boolean =
+        ServiceMapping.domainOf(entityId)?.let { it in onStates } == true
+
     fun isActive(entityId: String, state: String?): Boolean {
         val domain = ServiceMapping.domainOf(entityId) ?: return false
         return state != null && state in onStates[domain].orEmpty()

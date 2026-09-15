@@ -52,7 +52,11 @@ class ConfigListenerService : WearableListenerService() {
             return
         }
         // Entity listesi değişmiş olabilir; eski önbellek yeni config için taze sayılmasın.
-        TileStateStore(this).invalidateValues()
+        TileStateStore(this).apply {
+            invalidateValues()
+            // Yeni config yeni token getirmiş olabilir; eski red kararı yeniden denensin.
+            setAuthRejected(false)
+        }
         // Config nesnesi loglanmaz, yalnızca sayılar; token hiçbir biçimde loga girmez.
         Log.i(
             TAG,

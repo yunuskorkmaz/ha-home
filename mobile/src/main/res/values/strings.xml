@@ -34,6 +34,16 @@
     <string name="editor_selected">seçili</string>
 
     <string name="editor_templates">Şablonlar</string>
+    <string name="editor_more">Diğer seçenekler</string>
+    <string name="export_layout">Düzeni dışa aktar</string>
+    <string name="import_layout">Düzeni içe aktar</string>
+    <string name="export_chooser_title">Düzeni paylaş</string>
+    <string name="import_confirm_title">Düzen içe aktarılsın mı?</string>
+    <string name="import_confirm_text">Dosyada %1$d tile ve toplam %2$d satır var. Telefondaki mevcut düzenin yerine geçer; bağlantı ayarlarınız değişmez.</string>
+    <string name="import_confirm">İçe aktar</string>
+    <string name="import_done">Düzen içe aktarıldı</string>
+    <string name="import_invalid">Dosya geçerli bir Ev Tile düzeni değil</string>
+    <string name="a11y_preview_row">Satır %1$d: %2$s</string>
     <string name="editor_add_from_device">Cihazdan ekle…</string>
     <string name="devices_title">Cihazdan ekle</string>
     <string name="devices_search">Ara (cihaz veya alan adı)</string>

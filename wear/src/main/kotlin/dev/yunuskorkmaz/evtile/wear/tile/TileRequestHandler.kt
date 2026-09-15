@@ -19,6 +19,7 @@ import dev.yunuskorkmaz.evtile.wear.state.CachedValues
 import dev.yunuskorkmaz.evtile.wear.state.StateRules
 import dev.yunuskorkmaz.evtile.wear.state.TileStateStore
 import dev.yunuskorkmaz.evtile.wear.state.ValuesRefresher
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration.Companion.seconds
 
@@ -31,13 +32,33 @@ class TileRequestHandler(private val context: Context, private val tileIndex: In
     private val configRepository = ConfigRepository(context)
     private val store = TileStateStore(context)
 
-    suspend fun handle(device: DeviceParameters, lastClickableId: String): TileResponse {
+    // Tile asla çökmemeli: beklenmeyen hata loglanır ve mesaj tile'ı döner.
+    suspend fun handle(device: DeviceParameters, lastClickableId: String): TileResponse =
+        try {
+            handleSafely(device, lastClickableId)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e(TAG, "tile=$tileIndex istek işlenemedi", e)
+            TileResponse(errorLayout(context, device), ERROR_RETRY_MILLIS)
+        }
+
+    private suspend fun handleSafely(device: DeviceParameters, lastClickableId: String): TileResponse {
         val startedAt = SystemClock.elapsedRealtime()
         val config = configRepository.load(includeToken = false)
         val tile = config?.tile(tileIndex)
             ?: return TileResponse(notConfiguredLayout(context, device), 0)
 
         var cached = store.cachedValues()
+        // Token reddedildiyse düğmeler işe yaramaz; yine de her bayat istekte yeniden
+        // denenir (HA tarafında düzeltilmiş olabilir) ve başarılı okuma durumu temizler.
+        if (store.authRejected()) {
+            if (!StateRules.isFresh(cached, tile.entityIds, System.currentTimeMillis())) refreshWithinBudget()
+            if (store.authRejected()) {
+                return TileResponse(unauthorizedLayout(context, device), AUTH_RETRY_MILLIS)
+            }
+            cached = store.cachedValues()
+        }
         val overrides = store.activeOverrides()
         val clicked = TileContent.buttonPositionOf(lastClickableId)
         val click = clicked?.let { (row, button) -> resolveClick(tile, row, button, cached, overrides) }
@@ -50,8 +71,10 @@ class TileRequestHandler(private val context: Context, private val tileIndex: In
         }
 
         val effectiveOverrides = click?.let { overrides + (it.call.entityId to it.expectedActive) } ?: overrides
+        val now = System.currentTimeMillis()
         val content = TileContent.from(tile, cached?.values.orEmpty(), effectiveOverrides)
-        val layout = if (content.isEmpty) emptyLayout(context, device) else tileLayout(device, content)
+            .copy(stale = StateRules.isStale(cached, tile.entityIds, now))
+        val layout = if (content.isEmpty) emptyLayout(context, device) else tileLayout(context, device, content)
         // Dokunuşta layout'un ne kadar sürede döndüğü (kabul kriteri: renk 100 ms içinde).
         Log.d(TAG, "tile=$tileIndex istek ${SystemClock.elapsedRealtime() - startedAt} ms, dokunuş=${clicked != null}")
         return TileResponse(layout, config.refreshMinutes * MILLIS_PER_MINUTE)
@@ -85,6 +108,8 @@ class TileRequestHandler(private val context: Context, private val tileIndex: In
     private companion object {
         const val TAG = "EvTileRequest"
         const val MILLIS_PER_MINUTE = 60_000L
+        const val ERROR_RETRY_MILLIS = 60_000L
+        const val AUTH_RETRY_MILLIS = 5 * 60_000L
         val FETCH_BUDGET = 3.seconds
     }
 }

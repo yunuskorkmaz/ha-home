@@ -52,7 +52,10 @@ class DebugConfigReceiver : BroadcastReceiver() {
                 if (connection != null) config = config.copy(connection = connection)
 
                 val saved = repository.save(config)
-                TileStateStore(appContext).invalidateValues()
+                TileStateStore(appContext).apply {
+                    invalidateValues()
+                    setAuthRejected(false)
+                }
                 Log.i(TAG, "Config yazıldı=$saved tile=${config.tiles.size} satır=${config.tiles.map { it.rows.size }}")
                 TileUpdates.requestAll(appContext)
             } catch (e: Exception) {

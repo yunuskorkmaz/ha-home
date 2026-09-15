@@ -38,10 +38,23 @@ class TileStateStore(
         write(VALUES, CachedValues.serializer(), CachedValues(current + values.mapValues { CachedEntity(it.value, now) }))
     }
 
-    // Değerler "son bilinen" olarak kalır, yalnızca bayat işaretlenir.
+    // Değerler "son bilinen" olarak kalır, yalnızca bayat (yeniden okunacak) işaretlenir.
+    // Okunma zamanı soluk çizim kararı için korunur: yalnızca TTL kadar geriye çekilir.
     suspend fun invalidateValues() {
         val cached = cachedValues() ?: return
-        write(VALUES, CachedValues.serializer(), CachedValues(cached.entries.mapValues { it.value.copy(fetchedAt = 0) }))
+        val notFresh = clock() - StateRules.VALUES_TTL_MS
+        write(
+            VALUES,
+            CachedValues.serializer(),
+            CachedValues(cached.entries.mapValues { it.value.copy(fetchedAt = minOf(it.value.fetchedAt, notFresh)) }),
+        )
+    }
+
+    // HA token'ı reddettiyse true; tile düğmeler yerine "token geçersiz" gösterir.
+    suspend fun authRejected(): Boolean = read(AUTH_REJECTED, Boolean.serializer()) == true
+
+    suspend fun setAuthRejected(rejected: Boolean) {
+        if (authRejected() != rejected) write(AUTH_REJECTED, Boolean.serializer(), rejected)
     }
 
     suspend fun activeOverrides(): Map<String, Boolean> =
@@ -102,6 +115,7 @@ class TileStateStore(
         val VALUES = stringPreferencesKey("values")
         val OVERRIDES = stringPreferencesKey("overrides")
         val ADDRESS = stringPreferencesKey("address")
+        val AUTH_REJECTED = stringPreferencesKey("auth_rejected")
         val overridesSerializer = MapSerializer(String.serializer(), ActiveOverride.serializer())
     }
 }

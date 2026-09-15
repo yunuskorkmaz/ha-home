@@ -25,6 +25,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -82,11 +86,17 @@ fun TilePreview(
                 val gap = TileGeometryFitter.gapBefore(visible, index)
                 if (gap > 0) Spacer(Modifier.height(d(gap)))
                 val selected = row.sourceRow == selectedRow
+                val description = stringResource(R.string.a11y_preview_row, row.sourceRow + 1, rowDescription(row))
+                val selectedLabel = stringResource(R.string.editor_selected)
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(d(SELECTION_CORNER)))
                         .then(if (selected) Modifier.border(d(SELECTION_BORDER), highlight, RoundedCornerShape(d(SELECTION_CORNER))) else Modifier)
-                        .clickable { onRowClick(row.sourceRow) },
+                        .clickable(role = Role.Button) { onRowClick(row.sourceRow) }
+                        .clearAndSetSemantics {
+                            contentDescription = description
+                            if (selected) stateDescription = selectedLabel
+                        },
                     contentAlignment = Alignment.Center,
                 ) {
                     val width = d(geometry.rowWidths[index])
@@ -126,6 +136,14 @@ fun TilePreview(
             }
         }
     }
+}
+
+private fun rowDescription(row: RowContent): String = when (row) {
+    is RowContent.Values -> listOf(row.label, row.values.joinToString(", ")).filter { it.isNotEmpty() }.joinToString(": ")
+    is RowContent.BigValue -> listOf(row.label, row.value).filter { it.isNotEmpty() }.joinToString(": ")
+    is RowContent.Title -> row.text
+    is RowContent.Text -> row.text
+    is RowContent.Buttons -> row.buttons.joinToString(", ") { it.label }
 }
 
 @Composable

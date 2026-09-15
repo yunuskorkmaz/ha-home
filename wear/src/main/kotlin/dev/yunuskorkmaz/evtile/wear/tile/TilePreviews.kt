@@ -11,19 +11,19 @@ import dev.yunuskorkmaz.evtile.shared.tile.TileContent
 // Android Studio'da tile önizlemeleri; yerleşim hesabının küçük ekranda
 // satır gizlediği durumlar burada görünür.
 
-private fun preview(tile: TileConfig) = TilePreviewData { request ->
+private fun preview(context: Context, tile: TileConfig) = TilePreviewData { request ->
     TilePreviewHelper.singleTimelineEntryTileBuilder(
-        tileLayout(request.deviceConfiguration, TileContent.from(tile, TilePreviewSamples.values(tile))),
+        tileLayout(context, request.deviceConfiguration, TileContent.from(tile, TilePreviewSamples.values(tile))),
     ).build()
 }
 
 @Preview(device = WearDevices.SMALL_ROUND, name = "İklim + düğmeler (küçük)")
 @Preview(device = WearDevices.LARGE_ROUND, name = "İklim + düğmeler (büyük)")
-internal fun climatePreview(context: Context) = preview(TilePreviewSamples.climateAndButtons)
+internal fun climatePreview(context: Context) = preview(context, TilePreviewSamples.climateAndButtons)
 
 @Preview(device = WearDevices.SMALL_ROUND, name = "Işıklar (küçük)")
 @Preview(device = WearDevices.LARGE_ROUND, name = "Işıklar (büyük)")
-internal fun lightsPreview(context: Context) = preview(TilePreviewSamples.lights)
+internal fun lightsPreview(context: Context) = preview(context, TilePreviewSamples.lights)
 
 @Preview(device = WearDevices.LARGE_ROUND, name = "Dışarısı")
-internal fun outdoorPreview(context: Context) = preview(TilePreviewSamples.outdoor)
+internal fun outdoorPreview(context: Context) = preview(context, TilePreviewSamples.outdoor)

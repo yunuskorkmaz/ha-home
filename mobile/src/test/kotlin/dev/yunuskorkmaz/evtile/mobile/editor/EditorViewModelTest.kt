@@ -211,6 +211,38 @@ class EditorViewModelTest {
     }
 
     @Test
+    fun `export never contains connection and import replaces tiles after confirm`() = runTest(dispatcher) {
+        val vm = vm()
+        advanceUntilIdle()
+        vm.onAddTile(TileTemplate.LIGHTS)
+        val exported = vm.exportJson()
+        assertTrue(!exported.contains("token\":\"token"))
+
+        val other = vm()
+        advanceUntilIdle()
+        // Dosyada token olsa bile bağlantı alınmaz
+        other.onImportFileRead(exported.replace("\"token\":\"\"", "\"token\":\"leaked\""))
+        assertTrue(other.state.value.importState is ImportState.Pending)
+        assertEquals(1, other.state.value.config.tiles.size)
+
+        other.onConfirmImport()
+        assertEquals(2, other.state.value.config.tiles.size)
+        assertEquals("", other.state.value.config.connection.token)
+        assertEquals(ImportState.Imported, other.state.value.importState)
+    }
+
+    @Test
+    fun `invalid import file is reported`() = runTest(dispatcher) {
+        val vm = vm()
+        advanceUntilIdle()
+
+        vm.onImportFileRead("not json")
+        assertEquals(ImportState.Invalid, vm.state.value.importState)
+        vm.onImportFileRead(null)
+        assertEquals(ImportState.Invalid, vm.state.value.importState)
+    }
+
+    @Test
     fun `saved layout is restored`() = runTest(dispatcher) {
         val saved = LayoutRepository.emptyLayout().copy(tiles = listOf(TileConfig(listOf(TitleRow("Salon")))))
         val vm = vm(FakeLayoutStore(saved))

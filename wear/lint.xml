@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<lint>
+    <!-- Tile önizlemeleri yuvarlak emülatörde çizildi; hedef saat (Watch7) yuvarlak,
+         kare ekran için ayrı çizim yok. Aynı görsel her iki klasörde bilerek duruyor. -->
+    <issue id="IconDuplicatesConfig">
+        <ignore path="src/main/res/drawable-round-nodpi/tile_preview_*.png" />
+        <ignore path="src/main/res/drawable-nodpi/tile_preview_*.png" />
+    </issue>
+</lint>

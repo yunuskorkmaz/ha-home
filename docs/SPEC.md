@@ -460,7 +460,28 @@ data class TextRow(
 - **v2-3 `:mobile` editör**: tile sekmeleri, önizlemeden seçim, satır
   paneli, satır ekleme, şablonlar, birim biçimi.
 - **v2-4 Cihaza göre ekleme**: cihaz/alan template sorgusu ve öneri. (Tamam)
-- **v2-5 Gerçek cihaz testi**, sonra 9. adım.
+- **v2-5 Gerçek cihaz testi**, sonra 9. adım. (Tamam: Watch7 + gerçek HA'da
+  değer okuma ve dokunma doğrulandı; dokunuş isteği 73-210 ms.)
+
+### 7.6 Sertleştirme (9. adım)
+
+- Saat: değerler 10 dk'dan eskiyse (HA'ya ulaşılamıyor) soluk çizilir;
+  son bilinen değer kalır.
+- Saat: HA 401 dönerse tile "Token reddedildi…" gösterir; bayat her
+  istekte ve 5 dk'da bir yeniden dener, başarılı okuma ya da telefondan
+  gelen yeni config durumu temizler.
+- Saat: tile isteğinde beklenmeyen hata tile'ı çökertmez; mesaj gösterir,
+  1 dk sonra yeniden istenir.
+- Erişilebilirlik: aç/kapa düğmeleri "anahtar, açık/kapalı", sahne/buton
+  "düğme" rolüyle; değer satırları "Salon: 25.4°, 36%" olarak okunur.
+  Telefon önizlemesindeki satırlar "Satır N: …" ve seçili durumuyla.
+- Tile listesi önizlemeleri: örnek düzenlerin (İklim, Işıklar, Dışarısı)
+  emülatör görüntüleri, `drawable-nodpi` ve `drawable-round-nodpi`.
+- Telefon: ⋮ menüsünden düzeni JSON olarak paylaşma ve dosyadan içe
+  aktarma (onaylı; bağlantı/token dosyaya girmez, dosyadaki bağlantı
+  yok sayılır).
+- Sonraya: ilk dokunuş gecikmesi için baseline profile (macrobenchmark
+  modülü ve cihazda profil üretimi gerektirir).
 
 ### 7.5 Hazır şablonlar
 

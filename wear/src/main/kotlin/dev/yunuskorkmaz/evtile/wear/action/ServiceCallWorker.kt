@@ -11,6 +11,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import dev.yunuskorkmaz.evtile.shared.ha.HaClient
+import dev.yunuskorkmaz.evtile.shared.ha.HaError
 import dev.yunuskorkmaz.evtile.shared.ha.HaResult
 import dev.yunuskorkmaz.evtile.shared.ha.ServiceCall
 import dev.yunuskorkmaz.evtile.wear.config.ConfigRepository
@@ -43,7 +44,10 @@ class ServiceCallWorker(context: Context, params: WorkerParameters) : CoroutineW
             }
             when (val result = HaClient(config.connection, store.addressPreference, WearHttp.client).callService(call)) {
                 is HaResult.Success -> Log.i(TAG, "${call.domain}.${call.service} ${call.entityId} (${result.address})")
-                is HaResult.Failure -> Log.w(TAG, "${call.domain}.${call.service} ${call.entityId} başarısız: ${result.error}")
+                is HaResult.Failure -> {
+                    Log.w(TAG, "${call.domain}.${call.service} ${call.entityId} başarısız: ${result.error}")
+                    if (result.error == HaError.Unauthorized) store.setAuthRejected(true)
+                }
             }
             // HA durumu güncellesin diye kısa bekleme, sonra gerçek değerler.
             delay(REFRESH_DELAY)

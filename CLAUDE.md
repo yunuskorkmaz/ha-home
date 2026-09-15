@@ -212,6 +212,10 @@ sunucu açılır ve debug alıcısına `--es internalUrl http://10.0.2.2:<port>
 `adb shell` komutlarını heredoc içinden çalıştırırken `</dev/null` ekle;
 yoksa adb betiğin geri kalanını stdin'den yutar.
 
+Saatteki hata durumları: soluk değer (10 dk), "token reddedildi" ekranı
+(`TileStateStore.authRejected`, yeni config ya da başarılı okuma temizler),
+beklenmeyen hatada mesaj tile'ı. Ayrıntı SPEC §7.6.
+
 Saat log etiketleri: `EvTileRequest` (istek süresi, dokunuş), `EvTileValues`
 (template okuma), `EvTileAction` (servis çağrısı ve kullanılan adres).
 

@@ -16,6 +16,7 @@ import androidx.wear.protolayout.LayoutElementBuilders.Row
 import androidx.wear.protolayout.LayoutElementBuilders.Spacer
 import androidx.wear.protolayout.LayoutElementBuilders.Text
 import androidx.wear.protolayout.ModifiersBuilders
+import androidx.wear.protolayout.TypeBuilders
 import androidx.wear.protolayout.material3.materialScope
 import androidx.wear.protolayout.material3.primaryLayout
 import androidx.wear.protolayout.material3.text
@@ -35,6 +36,13 @@ private const val MESSAGE_MAX_LINES = 3
 fun notConfiguredLayout(context: Context, deviceParameters: DeviceParameters): LayoutElement =
     messageLayout(context, deviceParameters, context.getString(R.string.tile_not_configured))
 
+// HA token'ı reddetti; düğmeler işe yaramayacağı için yalnızca yönlendirme.
+fun unauthorizedLayout(context: Context, deviceParameters: DeviceParameters): LayoutElement =
+    messageLayout(context, deviceParameters, context.getString(R.string.tile_unauthorized))
+
+fun errorLayout(context: Context, deviceParameters: DeviceParameters): LayoutElement =
+    messageLayout(context, deviceParameters, context.getString(R.string.tile_error))
+
 // Config var ama bu tile'da çizilecek satır yok.
 fun emptyLayout(context: Context, deviceParameters: DeviceParameters): LayoutElement =
     messageLayout(context, deviceParameters, context.getString(R.string.tile_empty_layout))
@@ -44,7 +52,7 @@ private fun messageLayout(context: Context, deviceParameters: DeviceParameters, 
         primaryLayout(mainSlot = { text(message.layoutString, maxLines = MESSAGE_MAX_LINES) })
     }
 
-fun tileLayout(deviceParameters: DeviceParameters, content: TileContent): LayoutElement {
+fun tileLayout(context: Context, deviceParameters: DeviceParameters, content: TileContent): LayoutElement {
     val screen = ScreenShape(
         widthDp = deviceParameters.screenWidthDp.toFloat(),
         heightDp = deviceParameters.screenHeightDp.toFloat(),
@@ -52,6 +60,8 @@ fun tileLayout(deviceParameters: DeviceParameters, content: TileContent): Layout
     )
     val geometry = TileGeometryFitter.fit(screen, content.rows)
     val accent = content.accentColor ?: TileTheme.DEFAULT_ACCENT
+    val valueColor = if (content.stale) TileTheme.SECONDARY_TEXT else TileTheme.HEADER_VALUE
+    val stateLabels = StateLabels(context.getString(R.string.a11y_on), context.getString(R.string.a11y_off))
     val visible = content.rows.take(geometry.visibleRows)
 
     val column = Column.Builder().setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
@@ -61,11 +71,11 @@ fun tileLayout(deviceParameters: DeviceParameters, content: TileContent): Layout
         val width = geometry.rowWidths[index]
         column.addContent(
             when (row) {
-                is RowContent.Values -> valueRow(row, width)
-                is RowContent.BigValue -> bigValueRow(row, width)
+                is RowContent.Values -> valueRow(row, width, valueColor)
+                is RowContent.BigValue -> bigValueRow(row, width, valueColor)
                 is RowContent.Title -> textBox(row.text, width, TileDimens.TITLE_ROW_HEIGHT, TileDimens.TITLE_TEXT, TileTheme.HEADER_VALUE, bold = true)
                 is RowContent.Text -> textBox(row.text, width, TileDimens.TEXT_ROW_HEIGHT, TileDimens.TEXT_ROW_TEXT, TileTheme.SECONDARY_TEXT)
-                is RowContent.Buttons -> buttonRow(row, geometry.buttonSize, accent)
+                is RowContent.Buttons -> buttonRow(row, geometry.buttonSize, accent, stateLabels)
             },
         )
     }
@@ -85,7 +95,7 @@ fun tileLayout(deviceParameters: DeviceParameters, content: TileContent): Layout
 }
 
 // "Salon  25.4°  36%": değerler önce yerleşir, etiket kalan alana sığar ("…" ile kesilir).
-private fun valueRow(row: RowContent.Values, width: Float): LayoutElement {
+private fun valueRow(row: RowContent.Values, width: Float, valueColor: Int): LayoutElement {
     val labelWidth = TileGeometryFitter.valueLabelWidth(row, width)
     val line = Row.Builder().setVerticalAlignment(LayoutElementBuilders.VERTICAL_ALIGN_CENTER)
     if (labelWidth > 0) {
@@ -98,20 +108,22 @@ private fun valueRow(row: RowContent.Values, width: Float): LayoutElement {
         )
         line.addContent(Spacer.Builder().setWidth(dp(TileDimens.VALUE_GAP)).build())
     }
-    line.addContent(text(row.values.joinToString(TileContent.VALUE_SEPARATOR), TileDimens.VALUE_TEXT, TileTheme.HEADER_VALUE, maxLines = 1, bold = true))
+    line.addContent(text(row.values.joinToString(TileContent.VALUE_SEPARATOR), TileDimens.VALUE_TEXT, valueColor, maxLines = 1, bold = true))
     return Box.Builder()
         .setWidth(dp(width))
         .setHeight(dp(TileDimens.VALUE_ROW_HEIGHT))
+        .setModifiers(semantics(listOf(row.label, row.values.joinToString(", ")).filter { it.isNotEmpty() }.joinToString(": ")))
         .addContent(line.build())
         .build()
 }
 
-private fun bigValueRow(row: RowContent.BigValue, width: Float): LayoutElement {
+private fun bigValueRow(row: RowContent.BigValue, width: Float, valueColor: Int): LayoutElement {
     val column = Column.Builder()
         .setWidth(dp(width))
         .setHeight(dp(TileDimens.BIG_VALUE_ROW_HEIGHT))
         .setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
-        .addContent(text(row.value, TileDimens.BIG_VALUE_TEXT, TileTheme.HEADER_VALUE, maxLines = 1, bold = true))
+        .setModifiers(semantics(listOf(row.label, row.value).filter { it.isNotEmpty() }.joinToString(": ")))
+        .addContent(text(row.value, TileDimens.BIG_VALUE_TEXT, valueColor, maxLines = 1, bold = true))
     if (row.label.isNotEmpty()) {
         column.addContent(text(row.label, TileDimens.BIG_VALUE_LABEL_TEXT, TileTheme.SECONDARY_TEXT, maxLines = 1))
     }
@@ -125,23 +137,40 @@ private fun textBox(value: String, width: Float, height: Float, sizeSp: Float, c
         .addContent(text(value, sizeSp, color, maxLines = 1, bold = bold))
         .build()
 
-private fun buttonRow(row: RowContent.Buttons, size: Float, accent: Int): LayoutElement {
+private data class StateLabels(val on: String, val off: String)
+
+private fun semantics(description: String) =
+    ModifiersBuilders.Modifiers.Builder()
+        .setSemantics(ModifiersBuilders.Semantics.Builder().setContentDescription(description).build())
+        .build()
+
+private fun buttonRow(row: RowContent.Buttons, size: Float, accent: Int, stateLabels: StateLabels): LayoutElement {
     val builder = Row.Builder().setVerticalAlignment(LayoutElementBuilders.VERTICAL_ALIGN_CENTER)
     row.buttons.forEachIndexed { index, cell ->
         if (index > 0) builder.addContent(Spacer.Builder().setWidth(dp(TileDimens.BUTTON_GAP)).build())
-        builder.addContent(button(cell, size, accent))
+        builder.addContent(button(cell, size, accent, stateLabels))
     }
     return builder.build()
 }
 
-private fun button(cell: ButtonCell, size: Float, accent: Int): LayoutElement {
+private fun button(cell: ButtonCell, size: Float, accent: Int, stateLabels: StateLabels): LayoutElement {
     val background = ModifiersBuilders.Background.Builder()
         .setColor(argb(if (cell.active) accent else TileTheme.BUTTON_INACTIVE_FILL))
         .setCorner(ModifiersBuilders.Corner.Builder().setRadius(dp(TileDimens.BUTTON_CORNER)).build())
         .build()
+    // Erişilebilirlik: aç/kapa entity'si "anahtar, açık/kapalı", sahne/buton "düğme".
+    val semantics = ModifiersBuilders.Semantics.Builder().setContentDescription(cell.label)
+    if (cell.actionable) {
+        if (cell.toggleable) {
+            semantics.setRole(ModifiersBuilders.SEMANTICS_ROLE_SWITCH)
+                .setStateDescription(TypeBuilders.StringProp.Builder(if (cell.active) stateLabels.on else stateLabels.off).build())
+        } else {
+            semantics.setRole(ModifiersBuilders.SEMANTICS_ROLE_BUTTON)
+        }
+    }
     val modifiers = ModifiersBuilders.Modifiers.Builder()
         .setBackground(background)
-        .setSemantics(ModifiersBuilders.Semantics.Builder().setContentDescription(cell.label).build())
+        .setSemantics(semantics.build())
     if (!cell.active) {
         modifiers.setBorder(
             ModifiersBuilders.Border.Builder()

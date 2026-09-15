@@ -9,6 +9,7 @@ import dev.yunuskorkmaz.evtile.mobile.datalayer.SendResult
 import dev.yunuskorkmaz.evtile.mobile.entities.DeviceSource
 import dev.yunuskorkmaz.evtile.mobile.entities.EntitySource
 import dev.yunuskorkmaz.evtile.shared.config.AppConfig
+import dev.yunuskorkmaz.evtile.shared.config.ConfigJson
 import dev.yunuskorkmaz.evtile.shared.config.Connection
 import dev.yunuskorkmaz.evtile.shared.config.TileConfig
 import dev.yunuskorkmaz.evtile.shared.config.TileRow
@@ -41,6 +42,15 @@ sealed interface DevicesState {
 
 enum class SendState { IDLE, SENDING, DELIVERED, QUEUED, FAILED, NO_CONNECTION }
 
+sealed interface ImportState {
+    data object Idle : ImportState
+
+    // Dosya okundu; kullanıcı onayı bekleniyor (mevcut düzen değişecek).
+    data class Pending(val config: AppConfig) : ImportState
+    data object Imported : ImportState
+    data object Invalid : ImportState
+}
+
 data class EditorUiState(
     val loaded: Boolean = false,
     val config: AppConfig = LayoutRepository.emptyLayout(),
@@ -51,6 +61,7 @@ data class EditorUiState(
     // Cihaz listesi yalnızca "Cihazdan ekle" açılınca çekilir.
     val devices: DevicesState = DevicesState.Idle,
     val sendState: SendState = SendState.IDLE,
+    val importState: ImportState = ImportState.Idle,
 ) {
     val tile: TileConfig
         get() = config.tiles.getOrElse(selectedTile) { TileConfig() }
@@ -210,6 +221,29 @@ class EditorViewModel(
         val config = LayoutEdits.updateTile(current.config, target.tile) { LayoutEdits.assignEntity(it, target, entity) }
         save(config, selectedTile = target.tile, selectedRow = target.row)
     }
+
+    // --- Dışa / içe aktarma
+
+    // Paylaşılacak JSON; bağlantı (ve token) hiçbir zaman içinde değildir.
+    fun exportJson(): String = ConfigJson.encodeForExport(_state.value.config.copy(connection = LayoutRepository.EMPTY_CONNECTION))
+
+    fun onImportFileRead(text: String?) {
+        val config = text?.let { ConfigJson.decode(it) }?.takeIf { it.tiles.isNotEmpty() }
+        _state.update { it.copy(importState = if (config == null) ImportState.Invalid else ImportState.Pending(config)) }
+    }
+
+    // Dosyadaki bağlantı yok sayılır; telefonda kayıtlı bağlantı kullanılmaya devam eder.
+    fun onConfirmImport() {
+        val pending = _state.value.importState as? ImportState.Pending ?: return
+        val imported = pending.config.copy(
+            connection = LayoutRepository.EMPTY_CONNECTION,
+            tiles = pending.config.tiles.take(AppConfig.MAX_TILES),
+        )
+        save(imported, selectedTile = 0, selectedRow = null)
+        _state.update { it.copy(importState = ImportState.Imported) }
+    }
+
+    fun onDismissImport() = _state.update { it.copy(importState = ImportState.Idle) }
 
     // --- Gönderme
 
