@@ -21,6 +21,9 @@ android {
 dependencies {
     api(libs.kotlinx.serialization.json)
     api(libs.okhttp)
+    // Tile çizimi :shared'da: saat ProtoLayout ile çiziyor, telefon aynı layout'u önizlemede gösteriyor.
+    api(libs.wear.protolayout)
+    api(libs.wear.protolayout.material3)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.tink.android)

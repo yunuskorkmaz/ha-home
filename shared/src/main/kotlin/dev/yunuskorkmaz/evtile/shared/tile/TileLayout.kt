@@ -1,4 +1,4 @@
-package dev.yunuskorkmaz.evtile.wear.tile
+package dev.yunuskorkmaz.evtile.shared.tile
 
 import android.content.Context
 import androidx.wear.protolayout.ActionBuilders
@@ -21,18 +21,9 @@ import androidx.wear.protolayout.material3.materialScope
 import androidx.wear.protolayout.material3.primaryLayout
 import androidx.wear.protolayout.material3.text
 import androidx.wear.protolayout.types.layoutString
-import dev.yunuskorkmaz.evtile.shared.tile.ButtonCell
-import dev.yunuskorkmaz.evtile.shared.tile.RowContent
-import dev.yunuskorkmaz.evtile.shared.tile.ScreenShape
-import dev.yunuskorkmaz.evtile.shared.tile.TileContent
-import dev.yunuskorkmaz.evtile.shared.tile.TileDimens
 import dev.yunuskorkmaz.evtile.shared.config.ButtonStyle
 import dev.yunuskorkmaz.evtile.shared.config.TileIcon
-import dev.yunuskorkmaz.evtile.shared.tile.TileGeometryFitter
-import dev.yunuskorkmaz.evtile.shared.tile.TileIcons
-import dev.yunuskorkmaz.evtile.shared.tile.TileMetrics
-import dev.yunuskorkmaz.evtile.shared.tile.TileTheme
-import dev.yunuskorkmaz.evtile.wear.R
+import dev.yunuskorkmaz.evtile.shared.R
 
 private const val MESSAGE_MAX_LINES = 3
 
@@ -56,7 +47,16 @@ private fun messageLayout(context: Context, deviceParameters: DeviceParameters, 
         primaryLayout(mainSlot = { text(message.layoutString, maxLines = MESSAGE_MAX_LINES) })
     }
 
-fun tileLayout(context: Context, deviceParameters: DeviceParameters, content: TileContent): LayoutElement {
+// selectableRows: editör önizlemesi. Her satır tıklanabilir olur (id: "sel:<satır>")
+// ve seçili satır çerçevelenir; saatte kullanılmaz.
+fun tileLayout(
+    context: Context,
+    deviceParameters: DeviceParameters,
+    content: TileContent,
+    selectableRows: Boolean = false,
+    selectedRow: Int? = null,
+    accentOverride: Int? = null,
+): LayoutElement {
     val screen = ScreenShape(
         widthDp = deviceParameters.screenWidthDp.toFloat(),
         heightDp = deviceParameters.screenHeightDp.toFloat(),
@@ -73,7 +73,7 @@ fun tileLayout(context: Context, deviceParameters: DeviceParameters, content: Ti
         val gap = TileGeometryFitter.gapBefore(visible, index)
         if (gap > 0) column.addContent(Spacer.Builder().setHeight(dp(gap)).build())
         val width = geometry.rowWidths[index]
-        column.addContent(
+        val element = (
             when (row) {
                 is RowContent.Values -> valueRow(row, width, valueColor)
                 is RowContent.BigValue -> bigValueRow(row, width, valueColor)
@@ -84,7 +84,10 @@ fun tileLayout(context: Context, deviceParameters: DeviceParameters, content: Ti
                     textBox(row.text, width, it.textRowHeight, it.textRowText, TileTheme.SECONDARY_TEXT)
                 }
                 is RowContent.Buttons -> buttonRow(row, geometry.buttonSize, width, accent, stateLabels)
-            },
+            }
+            )
+        column.addContent(
+            if (selectableRows) selectable(element, row.sourceRow, row.sourceRow == selectedRow, accentOverride ?: accent) else element,
         )
     }
 
@@ -164,6 +167,39 @@ private fun textBox(value: String, width: Float, height: Float, sizeSp: Float, c
         .setHeight(dp(height))
         .addContent(text(value, sizeSp, color, maxLines = 1, bold = bold))
         .build()
+
+private const val ROW_SELECT_PREFIX = "sel:"
+
+// Editör önizlemesinde satır seçimi: tıklama kimliğinden satır sırası.
+fun selectedRowOf(clickableId: String): Int? =
+    clickableId.removePrefix(ROW_SELECT_PREFIX).toIntOrNull()?.takeIf { clickableId.startsWith(ROW_SELECT_PREFIX) }
+
+private fun selectable(element: LayoutElement, rowIndex: Int, selected: Boolean, accent: Int): LayoutElement {
+    val modifiers = ModifiersBuilders.Modifiers.Builder()
+        .setClickable(
+            ModifiersBuilders.Clickable.Builder()
+                .setId("$ROW_SELECT_PREFIX$rowIndex")
+                .setOnClick(ActionBuilders.LoadAction.Builder().build())
+                .build(),
+        )
+    if (selected) {
+        modifiers.setBorder(
+            ModifiersBuilders.Border.Builder()
+                .setWidth(dp(TileDimens.SELECTION_BORDER))
+                .setColor(argb(accent))
+                .build(),
+        )
+        modifiers.setBackground(
+            ModifiersBuilders.Background.Builder()
+                .setCorner(ModifiersBuilders.Corner.Builder().setRadius(dp(TileDimens.SELECTION_CORNER)).build())
+                .build(),
+        )
+    }
+    return Box.Builder()
+        .setModifiers(modifiers.build())
+        .addContent(element)
+        .build()
+}
 
 private data class StateLabels(val on: String, val off: String)
 

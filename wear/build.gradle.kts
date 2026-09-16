@@ -37,8 +37,6 @@ dependencies {
     implementation(libs.kotlinx.coroutines.play.services)
 
     implementation(libs.wear.tiles)
-    implementation(libs.wear.protolayout)
-    implementation(libs.wear.protolayout.material3)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.coroutines.guava)
     implementation(libs.androidx.datastore.preferences)

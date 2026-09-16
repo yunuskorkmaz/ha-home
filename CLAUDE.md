@@ -83,11 +83,12 @@ Servis seçimi (`ActionType.AUTO`) domain'den türetilir; tablo
 `docs/SPEC.md` §1'de, kodu `ServiceMapping`. Yeni domain desteği bu
 eşlemeye eklenir, UI'ya değil.
 
-Tile ölçüleri ve renkleri (`TileDimens`, `TileTheme`) `:shared`'dadır;
-saatteki çizim ve telefon önizlemesi ikisini de kullanır. Bir ölçü
-değişince iki taraf birlikte değişir. Etiket sığma sınırları
-(`TileConfig.LABEL_MAX_*`) saatte ölçülmüştür; yazı boyutu değişirse
-yeniden ölçülmeli.
+Tile çizimi (`TileLayout.kt`), ölçüler (`TileDimens`), renkler
+(`TileTheme`) ve simge kaynakları (`TileResources`) `:shared`'dadır.
+Telefon önizlemesi taklit değil: aynı layout `tiles-renderer` ile
+çiziliyor (`DeviceTilePreview`), yani telefonda görünen cihazdaki
+çizimin kendisi. Editör önizlemesinde satırlar `sel:<satır>` kimlikli
+tıklanabilir sarmalayıcıya alınır (`tileLayout(selectableRows = true)`).
 
 Telefonda cihaz/alan bilgisi `DeviceCatalog` (tek template çağrısı),
 öneri `DeviceSuggestion` (`:mobile`) ile üretilir.
@@ -106,8 +107,10 @@ Bunlar tartışmaya açık değil, atlanırsa proje sessizce bozulur:
 - **Her iki modül aynı `applicationId` ve aynı imza anahtarıyla
   derlenmeli.** Wearable Data Layer aksi halde çalışmaz ve hata da
   vermez, sadece veri gitmez. Debug imzası ikisinde de aynı olmalı.
-- **`:wear` içinde Compose kullanma.** Tile'lar ProtoLayout ile çizilir.
-  Compose for Wear OS ayrı bir şey ve tile'da işe yaramaz.
+- **Tile'lar ProtoLayout ile çizilir; tile kodunda Compose yok.** Compose
+  for Wear OS ayrı bir şeydir ve tile'da işe yaramaz. Saatteki normal
+  uygulama ekranları (kaydırmalı detay ekranı) Compose for Wear OS ile
+  yazılır; kural yalnızca tile'ları bağlar.
 - **`TileService` kısa ömürlüdür.** Kalıcı bağlantı, uzun süren iş,
   bellekte state yok. Her dokunuş tek atımlık bir istektir. Layout
   döndükten sonra yapılacak ağ işi `WorkManager`'a verilir; istekler

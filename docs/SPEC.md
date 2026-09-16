@@ -132,9 +132,8 @@ kullanılmaz. İki tarafta da lazım olduğu için `:shared`'da yaşar.
   (son değişim / durum) ve önek düzenlenir.
 - Düzen telefonda DataStore'da saklanır (bağlantı hariç); "Saate gönder"
   kayıtlı bağlantıyla birleştirip gönderir.
-- Yanında **canlı önizleme**: gerçek tile'ın telefon ekranındaki
-  yuvarlak taklidi. Compose ile çizilir, ProtoLayout değil — birebir
-  aynı olması gerekmiyor, oranlar ve renkler tutsun yeter.
+- Yanında **canlı önizleme** (v2'de değişti, §7.9): ProtoLayout layout'u
+  telefonda `tiles-renderer` ile çizilir; cihazdaki çizimin kendisidir.
 - Düğme sayısına göre ızgara: 1-3 → tek satır, 4 → 2×2, 5-6 → 2×3.
   6'dan fazlasına izin verme.
 - Vurgu rengi için 5-6 hazır seçenek, serbest renk seçici yok.
@@ -554,3 +553,21 @@ liste (tile'da kaydırma yok).
   kendi ölçeğini hesaba katar.
 - Emülatörde doğrulandı: en küçük yazıyla 5 oda iklimi + tam genişlik hap
   düğme tek tile'a sığıyor.
+
+### 7.9 Önizleme = cihaz
+
+Tile çizimi `:shared`'a taşındı (`TileLayout.kt`, `TileResources`).
+Telefon önizlemesi artık Compose taklidi değil: aynı `LayoutElement`
+`androidx.wear.tiles:tiles-renderer` ile 226dp'lik sanal ekrana çizilip
+önizleme kutusuna ölçekleniyor. Editör modunda her satır `sel:<satır>`
+kimlikli tıklanabilir sarmalayıcıya alınır; dokunuş `LoadAction` olarak
+çiziciden geri gelir ve satırı seçer, seçili satır vurgu renginde
+çerçevelenir.
+
+Doğrulama: aynı config saat emülatöründe ve telefon önizlemesinde
+çizildi; satır yapısı, kart biçimleri, düğme boyutları ve footer birebir
+aynı çıktı (değerler farklıydı, çünkü saat sahte sunucuya bağlıydı).
+
+Kalan tek fark yazı tipi: çizim motoru aynı, ama yazı tipi cihazın
+sistem yazı tipidir (saatte One UI, telefonda Roboto). Metin genişliği
+bu yüzden birkaç piksel oynayabilir.

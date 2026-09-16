@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="tr">
+    <!-- Tile çiziminde kullanılan metinler; saat ve telefon önizlemesi aynı dosyayı kullanır. -->
+    <string name="tile_not_configured">Telefondan ayarlayın</string>
+    <string name="tile_empty_layout">Düzen boş; telefondan entity ekleyin</string>
+    <string name="tile_unauthorized">Token reddedildi. Telefonda bağlantıyı güncelleyip gönderin.</string>
+    <string name="tile_error">Tile çizilemedi. Bir dakika sonra yeniden denenecek.</string>
+    <string name="a11y_on">Açık</string>
+    <string name="a11y_off">Kapalı</string>
+</resources>

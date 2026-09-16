@@ -29,7 +29,6 @@
     <string name="editor_open_connection">Bağlantıyı ayarla</string>
     <string name="editor_entities_failed">Entity\'ler alınamadı: %1$s</string>
     <string name="editor_retry">Tekrar dene</string>
-    <string name="editor_preview_empty">Düzen boş</string>
     <string name="editor_accent_option">Vurgu rengi %1$s</string>
     <string name="editor_selected">seçili</string>
 
@@ -73,7 +72,6 @@
     <string name="import_confirm">İçe aktar</string>
     <string name="import_done">Düzen içe aktarıldı</string>
     <string name="import_invalid">Dosya geçerli bir Ev Tile düzeni değil</string>
-    <string name="a11y_preview_row">Satır %1$d: %2$s</string>
     <string name="editor_add_from_device">Cihazdan ekle…</string>
     <string name="devices_title">Cihazdan ekle</string>
     <string name="devices_search">Ara (cihaz veya alan adı)</string>

@@ -167,9 +167,8 @@ fun EditorScreen(
                     .padding(Dimens.screenPadding),
                 verticalArrangement = Arrangement.spacedBy(Dimens.fieldSpacing),
             ) {
-                TilePreview(
+                DeviceTilePreview(
                     content = content,
-                    geometry = geometry,
                     selectedRow = state.selectedRow,
                     onRowClick = { viewModel.onSelectRow(if (state.selectedRow == it) null else it) },
                     modifier = Modifier.align(Alignment.CenterHorizontally),

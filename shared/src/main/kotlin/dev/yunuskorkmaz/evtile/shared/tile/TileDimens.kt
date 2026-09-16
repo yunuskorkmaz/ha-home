@@ -34,6 +34,10 @@ object TileDimens {
 
     const val SECTION_GAP = 6f
 
+    // Editör önizlemesinde seçili satır çerçevesi.
+    const val SELECTION_BORDER = 1.5f
+    const val SELECTION_CORNER = 10f
+
     // Yuvarlak ekranda yığın en fazla bu kadar aşağı kaydırılabilir: header geniş,
     // footer dar olduğu için aşağı kaydırmak header'a dairenin geniş kısmını verir.
     const val MAX_VERTICAL_SHIFT = 20f

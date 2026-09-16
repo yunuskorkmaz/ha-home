@@ -1,6 +1,5 @@
 package dev.yunuskorkmaz.evtile.wear.tile
 
-import androidx.wear.protolayout.ResourceBuilders
 import androidx.wear.protolayout.ResourceBuilders.Resources
 import androidx.wear.protolayout.TimelineBuilders.Timeline
 import androidx.wear.tiles.RequestBuilders.ResourcesRequest
@@ -8,7 +7,7 @@ import androidx.wear.tiles.RequestBuilders.TileRequest
 import androidx.wear.tiles.TileBuilders.Tile
 import androidx.wear.tiles.TileService
 import com.google.common.util.concurrent.ListenableFuture
-import dev.yunuskorkmaz.evtile.shared.tile.TileIcons
+import dev.yunuskorkmaz.evtile.shared.tile.TileResources
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -35,23 +34,9 @@ abstract class BaseHomeTileService(private val tileIndex: Int) : TileService() {
                 .build()
         }
 
-    // Düğme simgeleri: hepsi tek seferde tanımlanır (küçük vektörler), sürüm değişince yenilenir.
+    // Simgeler :shared'da tanımlı; telefon önizlemesi de aynı listeyi kullanır.
     override fun onTileResourcesRequest(requestParams: ResourcesRequest): ListenableFuture<Resources> =
-        serviceScope.future {
-            val resources = Resources.Builder().setVersion(RESOURCES_VERSION)
-            for (icon in TileIcons.selectable) {
-                val drawable = TileIcons.drawable(icon) ?: continue
-                resources.addIdToImageMapping(
-                    TileIcons.resourceId(icon),
-                    ResourceBuilders.ImageResource.Builder()
-                        .setAndroidResourceByResId(
-                            ResourceBuilders.AndroidImageResourceByResId.Builder().setResourceId(drawable).build(),
-                        )
-                        .build(),
-                )
-            }
-            resources.build()
-        }
+        serviceScope.future { TileResources.build() }
 
     override fun onDestroy() {
         super.onDestroy()
@@ -59,7 +44,7 @@ abstract class BaseHomeTileService(private val tileIndex: Int) : TileService() {
     }
 
     private companion object {
-        const val RESOURCES_VERSION = "2"
+        const val RESOURCES_VERSION = TileResources.VERSION
     }
 }
 
