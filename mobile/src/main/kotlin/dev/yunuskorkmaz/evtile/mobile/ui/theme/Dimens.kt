@@ -21,4 +21,9 @@ object Dimens {
     val dragHandleSize = 24.dp
     val stepperValueWidth = 32.dp
     val iconChoiceSize = 20.dp
+
+    // Önizlemenin etrafındaki saat gövdesi payı.
+    val watchBezel = 10.dp
+    val emptyStateIcon = 32.dp
+    val primaryButtonHeight = 52.dp
 }

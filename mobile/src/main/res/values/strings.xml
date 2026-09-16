@@ -51,6 +51,16 @@
     <string name="row_icon">Simge</string>
     <string name="icon_auto">Otomatik</string>
     <string name="icon_none">Simgesiz</string>
+    <string name="icon_floor_lamp">Lambader</string>
+    <string name="icon_table_lamp">Masa lambası</string>
+    <string name="icon_ceiling_light">Tavan lambası</string>
+    <string name="icon_wall_light">Aplik</string>
+    <string name="icon_led_strip">Şerit LED</string>
+    <string name="icon_spotlight">Spot</string>
+    <string name="icon_night_light">Gece lambası</string>
+    <string name="icon_position_top">Simge üstte</string>
+    <string name="icon_position_start">Simge solda</string>
+    <string name="icon_position_only">Yalnız simge</string>
     <string name="icon_light">Lamba</string>
     <string name="icon_power">Güç / priz</string>
     <string name="icon_fan">Fan</string>
@@ -87,8 +97,10 @@
     </plurals>
     <string name="editor_add_row">Satır ekle</string>
     <string name="editor_add_short">+ Ekle</string>
+    <string name="row_position">%1$d / %2$d. satır</string>
+    <string name="editor_row_hidden">Saatte görünmüyor</string>
     <string name="editor_surface_tile">Tile</string>
-    <string name="editor_surface_detail">Detay ekranı</string>
+    <string name="editor_surface_detail">Detay</string>
     <string name="editor_empty_detail_hint">Detay ekranı boş. Satır eklerseniz tile\'a dokununca açılan kaydırmalı ekran oluşur; burada sığma sınırı yoktur.</string>
     <string name="editor_add_tile">+ Tile</string>
     <string name="editor_remove_tile">Tile %1$d\'i sil</string>

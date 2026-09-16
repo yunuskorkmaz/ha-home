@@ -35,6 +35,13 @@ object TileIcons {
     fun drawable(icon: TileIcon): Int? = when (icon) {
         TileIcon.AUTO, TileIcon.NONE -> null
         TileIcon.LIGHT -> R.drawable.ic_tile_light
+        TileIcon.FLOOR_LAMP -> R.drawable.ic_tile_floor_lamp
+        TileIcon.TABLE_LAMP -> R.drawable.ic_tile_table_lamp
+        TileIcon.CEILING_LIGHT -> R.drawable.ic_tile_ceiling_light
+        TileIcon.WALL_LIGHT -> R.drawable.ic_tile_wall_light
+        TileIcon.LED_STRIP -> R.drawable.ic_tile_led_strip
+        TileIcon.SPOTLIGHT -> R.drawable.ic_tile_spotlight
+        TileIcon.NIGHT_LIGHT -> R.drawable.ic_tile_night_light
         TileIcon.POWER -> R.drawable.ic_tile_power
         TileIcon.FAN -> R.drawable.ic_tile_fan
         TileIcon.BLINDS -> R.drawable.ic_tile_blinds

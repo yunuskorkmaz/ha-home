@@ -4,6 +4,7 @@ import dev.yunuskorkmaz.evtile.shared.config.ActionType
 import dev.yunuskorkmaz.evtile.shared.config.BigValueRow
 import dev.yunuskorkmaz.evtile.shared.config.ButtonRow
 import dev.yunuskorkmaz.evtile.shared.config.ButtonStyle
+import dev.yunuskorkmaz.evtile.shared.config.IconPosition
 import dev.yunuskorkmaz.evtile.shared.config.TextMode
 import dev.yunuskorkmaz.evtile.shared.config.TextRow
 import dev.yunuskorkmaz.evtile.shared.config.TextSize
@@ -88,7 +89,7 @@ data class TileContent(
                             )
                         }
                         .takeIf { it.isNotEmpty() }
-                        ?.let { RowContent.Buttons(rowIndex, it, row.style) }
+                        ?.let { RowContent.Buttons(rowIndex, it, row.style, row.effectiveIconPosition) }
 
                     is TextRow -> row.entityId.takeIf { filled(it) }?.let { entityId ->
                         val text = when {
@@ -142,6 +143,7 @@ sealed interface RowContent {
         override val sourceRow: Int,
         val buttons: List<ButtonCell>,
         val style: ButtonStyle = ButtonStyle.SQUARE,
+        val iconPosition: IconPosition = IconPosition.TOP,
     ) : RowContent
 
     data class Text(override val sourceRow: Int, val text: String, val scale: Float = 1f) : RowContent

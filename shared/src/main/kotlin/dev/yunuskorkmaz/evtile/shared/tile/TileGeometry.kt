@@ -98,7 +98,8 @@ object TileGeometryFitter {
                 row is RowContent.Buttons -> {
                     val pill = pillWidth(screen, row, top, bottom) ?: return null
                     widths += pill
-                    if (row.buttons.any { pillLabelWidth(it, pill) < it.label.length * TileDimens.LABEL_CHAR_WIDTH * it.scale / TileDimens.BUTTON_LABEL_MAX_LINES }) {
+                    val labelDrawn = row.iconPosition != dev.yunuskorkmaz.evtile.shared.config.IconPosition.ONLY
+                    if (labelDrawn && row.buttons.any { pillLabelWidth(it, pill) < it.label.length * TileDimens.LABEL_CHAR_WIDTH * it.scale / TileDimens.BUTTON_LABEL_MAX_LINES }) {
                         truncated += index
                     }
                 }

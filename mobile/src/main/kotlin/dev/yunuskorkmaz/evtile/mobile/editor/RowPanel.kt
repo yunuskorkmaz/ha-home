@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.DropdownMenu
@@ -28,6 +29,7 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -52,6 +54,7 @@ import dev.yunuskorkmaz.evtile.shared.config.BigValueRow
 import dev.yunuskorkmaz.evtile.shared.config.ButtonItem
 import dev.yunuskorkmaz.evtile.shared.config.ButtonRow
 import dev.yunuskorkmaz.evtile.shared.config.ButtonStyle
+import dev.yunuskorkmaz.evtile.shared.config.IconPosition
 import dev.yunuskorkmaz.evtile.shared.config.TextMode
 import dev.yunuskorkmaz.evtile.shared.config.TextRow
 import dev.yunuskorkmaz.evtile.shared.config.TextSize
@@ -85,7 +88,14 @@ fun RowPanel(
     OutlinedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(Dimens.screenPadding), verticalArrangement = Arrangement.spacedBy(Dimens.fieldSpacing)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(rowTypeName(row)), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(rowTypeName(row)), style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        stringResource(R.string.row_position, rowIndex + 1, rowCount),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 val upLabel = stringResource(R.string.row_move_up)
                 val downLabel = stringResource(R.string.row_move_down)
                 IconButton(onClick = { onMove(-1) }, enabled = rowIndex > 0) {
@@ -151,6 +161,14 @@ fun RowPanel(
                         options = listOf(ButtonStyle.SQUARE to R.string.button_style_square, ButtonStyle.PILL to R.string.button_style_pill),
                         selected = row.style,
                     ) { onChange(row.copy(style = it)) }
+                    Choice(
+                        options = listOf(
+                            IconPosition.TOP to R.string.icon_position_top,
+                            IconPosition.START to R.string.icon_position_start,
+                            IconPosition.ONLY to R.string.icon_position_only,
+                        ),
+                        selected = row.effectiveIconPosition,
+                    ) { onChange(row.copy(iconPosition = it)) }
                     RowSize(row.textSize) { onChange(row.copy(textSize = it)) }
                     row.buttons.forEachIndexed { index, item ->
                         if (index > 0) HorizontalDivider()
@@ -355,6 +373,13 @@ private fun iconName(icon: TileIcon): String = stringResource(
         TileIcon.AUTO -> R.string.icon_auto
         TileIcon.NONE -> R.string.icon_none
         TileIcon.LIGHT -> R.string.icon_light
+        TileIcon.FLOOR_LAMP -> R.string.icon_floor_lamp
+        TileIcon.TABLE_LAMP -> R.string.icon_table_lamp
+        TileIcon.CEILING_LIGHT -> R.string.icon_ceiling_light
+        TileIcon.WALL_LIGHT -> R.string.icon_wall_light
+        TileIcon.LED_STRIP -> R.string.icon_led_strip
+        TileIcon.SPOTLIGHT -> R.string.icon_spotlight
+        TileIcon.NIGHT_LIGHT -> R.string.icon_night_light
         TileIcon.POWER -> R.string.icon_power
         TileIcon.FAN -> R.string.icon_fan
         TileIcon.BLINDS -> R.string.icon_blinds
@@ -435,7 +460,29 @@ private fun RemoveButton(onRemove: () -> Unit) {
 
 @Composable
 private fun Warning(@StringRes text: Int) {
-    Text(stringResource(text), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+    // Düz kırmızı yazı yerine kendi zemininde bant: gövde metniyle karışmasın.
+    Surface(
+        color = MaterialTheme.colorScheme.errorContainer,
+        shape = MaterialTheme.shapes.medium,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier.padding(Dimens.fieldSpacing),
+            horizontalArrangement = Arrangement.spacedBy(Dimens.inlineSpacing),
+        ) {
+            Icon(
+                Icons.Filled.Warning,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onErrorContainer,
+                modifier = Modifier.size(Dimens.iconChoiceSize),
+            )
+            Text(
+                stringResource(text),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onErrorContainer,
+            )
+        }
+    }
 }
 
 @Composable

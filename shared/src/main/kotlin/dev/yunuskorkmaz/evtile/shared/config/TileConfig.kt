@@ -98,7 +98,12 @@ data class ButtonRow(
     val buttons: List<ButtonItem> = emptyList(),
     val style: ButtonStyle = ButtonStyle.SQUARE,
     val textSize: TextSize? = null,
-) : TileRow
+    // null: stilin varsayılanı (SQUARE → TOP, PILL → START).
+    val iconPosition: IconPosition? = null,
+) : TileRow {
+    val effectiveIconPosition: IconPosition
+        get() = iconPosition ?: if (style == ButtonStyle.PILL) IconPosition.START else IconPosition.TOP
+}
 
 // SQUARE: kare düğme, simge üstte. PILL: geniş hap, simge solda etiket yanında
 // (uzun etiketler için; satırda 1-3 hap satır genişliğini paylaşır).
@@ -125,7 +130,37 @@ enum class TextSize(val scale: Float) {
 }
 
 // Düğme simgesi. AUTO entity domain'inden seçilir, NONE simgesiz (etiket iki satır).
-enum class TileIcon { AUTO, NONE, LIGHT, POWER, FAN, BLINDS, LOCK, DOOR, SCENE, PLAY, TV, SPEAKER, BUTTON, HOME }
+enum class TileIcon {
+    AUTO,
+    NONE,
+
+    // Aydınlatma ailesi: aynı domain'deki farklı lambaları ayırt etmek için.
+    LIGHT,
+    FLOOR_LAMP,
+    TABLE_LAMP,
+    CEILING_LIGHT,
+    WALL_LIGHT,
+    LED_STRIP,
+    SPOTLIGHT,
+    NIGHT_LIGHT,
+
+    POWER,
+    FAN,
+    BLINDS,
+    LOCK,
+    DOOR,
+    SCENE,
+    PLAY,
+    TV,
+    SPEAKER,
+    BUTTON,
+    HOME,
+}
+
+// Düğmede simgenin yeri. Varsayılan stile göre seçilir: kare düğmede TOP,
+// hapta START. ONLY etiketi çizmez (dar hapta okunabilirlik için); etiket
+// erişilebilirlik açıklaması olarak kalır.
+enum class IconPosition { TOP, START, ONLY }
 
 @Serializable
 @SerialName("text")

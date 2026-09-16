@@ -1,6 +1,7 @@
 package dev.yunuskorkmaz.evtile.mobile.editor
 
 import android.content.Intent
+import androidx.annotation.StringRes
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -14,6 +15,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -23,9 +27,13 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Send
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -64,6 +72,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -78,7 +88,13 @@ import dev.yunuskorkmaz.evtile.mobile.ui.haErrorText
 import dev.yunuskorkmaz.evtile.mobile.ui.theme.AccentPresets
 import dev.yunuskorkmaz.evtile.mobile.ui.theme.Dimens
 import dev.yunuskorkmaz.evtile.shared.config.AppConfig
+import dev.yunuskorkmaz.evtile.shared.config.BigValueRow
+import dev.yunuskorkmaz.evtile.shared.config.ButtonRow
+import dev.yunuskorkmaz.evtile.shared.config.TextRow
 import dev.yunuskorkmaz.evtile.shared.config.TextSize
+import dev.yunuskorkmaz.evtile.shared.config.TileRow
+import dev.yunuskorkmaz.evtile.shared.config.TitleRow
+import dev.yunuskorkmaz.evtile.shared.config.ValueRow
 import dev.yunuskorkmaz.evtile.shared.tile.ColorHex
 import dev.yunuskorkmaz.evtile.shared.tile.ScreenShape
 import dev.yunuskorkmaz.evtile.shared.tile.TileContent
@@ -170,30 +186,34 @@ fun EditorScreen(
                 onAdd = { templateSheet = TemplateMode.NEW_TILE },
             )
 
-            // Tuval sabit: satır ayarları kaydırılırken önizleme hep görünür.
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(top = Dimens.inlineSpacing),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(Dimens.inlineSpacing),
-            ) {
-                SurfacePicker(state.editingDetail, viewModel::onSelectSurface)
-                val onRowClick: (Int) -> Unit = { viewModel.onSelectRow(if (state.selectedRow == it) null else it) }
-                if (state.editingDetail) {
-                    DeviceDetailPreview(content, state.selectedRow, onRowClick)
-                } else {
-                    DeviceTilePreview(content, state.selectedRow, onRowClick)
+            // Tuval kendi yüzeyinde ve sabit: satır ayarları kaydırılırken
+            // önizleme hep görünür kalır.
+            Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.fieldSpacing),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(Dimens.fieldSpacing),
+                ) {
+                    SurfacePicker(state.editingDetail, viewModel::onSelectSurface)
+                    val onRowClick: (Int) -> Unit = { viewModel.onSelectRow(if (state.selectedRow == it) null else it) }
+                    WatchFrame {
+                        if (state.editingDetail) {
+                            DeviceDetailPreview(content, state.selectedRow, onRowClick)
+                        } else {
+                            DeviceTilePreview(content, state.selectedRow, onRowClick)
+                        }
+                    }
+                    RowStrip(
+                        state = state,
+                        content = content,
+                        visibleRows = geometry.visibleRows,
+                        onSelect = viewModel::onSelectRow,
+                        onAddRow = viewModel::onAddRow,
+                        onAddFromDevice = onAddFromDevice,
+                        onTemplates = { templateSheet = TemplateMode.REPLACE },
+                    )
                 }
-                RowStrip(
-                    state = state,
-                    content = content,
-                    visibleRows = geometry.visibleRows,
-                    onSelect = viewModel::onSelectRow,
-                    onAddRow = viewModel::onAddRow,
-                    onAddFromDevice = onAddFromDevice,
-                    onTemplates = { templateSheet = TemplateMode.REPLACE },
-                )
             }
-            HorizontalDivider()
 
             Column(
                 modifier = Modifier
@@ -223,16 +243,12 @@ fun EditorScreen(
                         onRemove = viewModel::onRemoveRow,
                     )
                 } else {
-                    Text(
-                        stringResource(
-                            when {
-                                state.rows.isNotEmpty() -> R.string.editor_select_row_hint
-                                state.editingDetail -> R.string.editor_empty_detail_hint
-                                else -> R.string.editor_empty_hint
-                            },
-                        ),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    EmptyInspector(
+                        when {
+                            state.rows.isNotEmpty() -> R.string.editor_select_row_hint
+                            state.editingDetail -> R.string.editor_empty_detail_hint
+                            else -> R.string.editor_empty_hint
+                        },
                     )
                 }
 
@@ -320,13 +336,61 @@ private fun OverflowMenu(onExport: () -> Unit, onImport: () -> Unit) {
 
 @Composable
 private fun TileTabs(count: Int, selected: Int, onSelect: (Int) -> Unit, onAdd: () -> Unit) {
-    PrimaryScrollableTabRow(selectedTabIndex = selected, edgePadding = Dimens.screenPadding) {
-        repeat(count) { index ->
-            Tab(selected = index == selected, onClick = { onSelect(index) }, text = { Text(tileName(index)) })
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        PrimaryScrollableTabRow(
+            selectedTabIndex = selected,
+            edgePadding = Dimens.screenPadding,
+            modifier = Modifier.weight(1f),
+            divider = {},
+        ) {
+            repeat(count) { index ->
+                Tab(selected = index == selected, onClick = { onSelect(index) }, text = { Text(tileName(index)) })
+            }
         }
+        // Yeni tile bir sekme değil, eylem: sekme şeridinin dışında durur.
         if (count < AppConfig.MAX_TILES) {
-            Tab(selected = false, onClick = onAdd, text = { Text(stringResource(R.string.editor_add_tile)) })
+            IconButton(onClick = onAdd) {
+                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.editor_add_tile))
+            }
         }
+    }
+    HorizontalDivider()
+}
+
+// Önizlemeyi saat gövdesi gibi çerçeveler; siyah daire zeminde yüzmesin.
+@Composable
+private fun WatchFrame(content: @Composable () -> Unit) {
+    Surface(
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+        shadowElevation = WATCH_FRAME_ELEVATION,
+        modifier = Modifier.padding(horizontal = Dimens.screenPadding),
+    ) {
+        Box(Modifier.padding(Dimens.watchBezel), contentAlignment = Alignment.Center) { content() }
+    }
+}
+
+private val WATCH_FRAME_ELEVATION = 6.dp
+
+@Composable
+private fun EmptyInspector(@StringRes hint: Int) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.sectionSpacing),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Dimens.fieldSpacing),
+    ) {
+        Icon(
+            Icons.Filled.Edit,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.outline,
+            modifier = Modifier.size(Dimens.emptyStateIcon),
+        )
+        Text(
+            stringResource(hint),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
@@ -371,20 +435,33 @@ private fun RowStrip(
     ) {
         // Satırlar kayar, ekleme menüsü sağda sabit kalır.
         Row(
-            modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+            modifier = Modifier.weight(1f, fill = false).horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(Dimens.inlineSpacing),
             verticalAlignment = Alignment.CenterVertically,
         ) {
                 state.rows.forEachIndexed { index, row ->
-                val name = stringResource(rowTypeName(row))
                 FilterChip(
                     selected = state.selectedRow == index,
                     onClick = { onSelect(if (state.selectedRow == index) null else index) },
-                    label = { Text(if (index in hidden) "${index + 1}. $name ⚠" else "${index + 1}. $name") },
+                    label = { Text(rowChipLabel(row), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    leadingIcon = if (index in hidden) {
+                        {
+                            Icon(
+                                Icons.Filled.Warning,
+                                contentDescription = stringResource(R.string.editor_row_hidden),
+                                modifier = Modifier.size(Dimens.iconChoiceSize),
+                            )
+                        }
+                    } else {
+                        null
+                    },
                 )
             }
         }
-        AddMenu(onAddRow, onAddFromDevice, onTemplates)
+        // Kayan çipler düğmenin altından geçmesin: düğme tuval zemininde durur.
+        Box(Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow).padding(start = Dimens.inlineSpacing)) {
+            AddMenu(onAddRow, onAddFromDevice, onTemplates)
+        }
     }
 }
 
@@ -453,17 +530,46 @@ private fun TileSettings(
 
 @Composable
 private fun SendBar(state: SendState, onSend: () -> Unit) {
-    Surface(tonalElevation = SEND_BAR_ELEVATION) {
+    Surface(color = MaterialTheme.colorScheme.surfaceContainer, shadowElevation = SEND_BAR_ELEVATION) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(Dimens.screenPadding),
             verticalArrangement = Arrangement.spacedBy(Dimens.inlineSpacing),
         ) {
             SendStatus(state)
-            Button(onClick = onSend, enabled = state != SendState.SENDING, modifier = Modifier.fillMaxWidth()) {
+            Button(
+                onClick = onSend,
+                enabled = state != SendState.SENDING,
+                modifier = Modifier.fillMaxWidth().height(Dimens.primaryButtonHeight),
+            ) {
+                if (state == SendState.SENDING) {
+                    CircularProgressIndicator(
+                        Modifier.size(Dimens.progressIndicatorSize),
+                        strokeWidth = Dimens.progressIndicatorStroke,
+                        color = MaterialTheme.colorScheme.onPrimary,
+                    )
+                } else {
+                    Icon(Icons.Filled.Send, contentDescription = null, modifier = Modifier.size(Dimens.iconChoiceSize))
+                }
+                Spacer(Modifier.width(Dimens.inlineSpacing))
                 Text(stringResource(R.string.send_to_watch))
             }
         }
     }
+}
+
+// Çipte tipin adı yerine satırın kendi içeriği; düzen tek bakışta okunur.
+@Composable
+private fun rowChipLabel(row: TileRow): String {
+    val fallback = stringResource(rowTypeName(row))
+    val text = when (row) {
+        is TitleRow -> row.text
+        is ValueRow -> row.label
+        is BigValueRow -> row.label
+        is TextRow -> row.prefix
+        is ButtonRow -> row.buttons.firstOrNull { it.label.isNotBlank() }?.label
+            ?.let { first -> if (row.buttons.size > 1) "$first +${row.buttons.size - 1}" else first }
+    }
+    return text?.trim()?.takeIf { it.isNotEmpty() } ?: fallback
 }
 
 private val SEND_BAR_ELEVATION = 3.dp

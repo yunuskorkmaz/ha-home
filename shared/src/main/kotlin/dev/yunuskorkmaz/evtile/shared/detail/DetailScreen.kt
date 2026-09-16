@@ -32,6 +32,7 @@ import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text as WearText
 import dev.yunuskorkmaz.evtile.shared.config.ButtonStyle
+import dev.yunuskorkmaz.evtile.shared.config.IconPosition
 import dev.yunuskorkmaz.evtile.shared.tile.ButtonCell
 import dev.yunuskorkmaz.evtile.shared.tile.RowContent
 import dev.yunuskorkmaz.evtile.shared.tile.TileContent
@@ -169,34 +170,55 @@ private fun TextRow(row: RowContent.Text, modifier: Modifier) {
 private fun ButtonsRow(row: RowContent.Buttons, accent: Color, onClick: (String) -> Unit, modifier: Modifier) {
     if (row.style == ButtonStyle.PILL) {
         Column(modifier, verticalArrangement = Arrangement.spacedBy(TileDimens.BUTTON_GAP.dp)) {
-            row.buttons.forEach { PillButton(it, accent, onClick, Modifier.fillMaxWidth()) }
+            row.buttons.forEach { PillButton(it, row.iconPosition, accent, onClick, Modifier.fillMaxWidth()) }
         }
     } else {
         Row(modifier, horizontalArrangement = Arrangement.spacedBy(TileDimens.BUTTON_GAP.dp)) {
-            row.buttons.forEach { SquareButton(it, accent, onClick, Modifier.weight(1f)) }
+            row.buttons.forEach { SquareButton(it, row.iconPosition, accent, onClick, Modifier.weight(1f)) }
         }
     }
 }
 
 @Composable
-private fun PillButton(cell: ButtonCell, accent: Color, onClick: (String) -> Unit, modifier: Modifier) {
-    Row(
-        modifier = modifier
-            .height(TileDimens.PILL_HEIGHT.dp)
-            .clip(RoundedCornerShape(percent = PILL_CORNER_PERCENT))
-            .background(fillOf(cell, accent))
-            .let { if (cell.actionable) it.clickable { onClick(cell.clickableId) } else it }
-            .padding(horizontal = TileDimens.PILL_PADDING.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(TileDimens.PILL_ICON_GAP.dp, Alignment.CenterHorizontally),
-    ) {
-        ButtonIcon(cell, labelOf(cell))
-        WearText(cell.label, color = labelOf(cell), fontSize = (TileDimens.BUTTON_LABEL_TEXT * cell.scale).sp, maxLines = 1)
+private fun PillButton(cell: ButtonCell, position: IconPosition, accent: Color, onClick: (String) -> Unit, modifier: Modifier) {
+    val shell = modifier
+        .height(TileDimens.PILL_HEIGHT.dp)
+        .clip(RoundedCornerShape(percent = PILL_CORNER_PERCENT))
+        .background(fillOf(cell, accent))
+        .let { if (cell.actionable) it.clickable { onClick(cell.clickableId) } else it }
+        .padding(horizontal = TileDimens.PILL_PADDING.dp)
+    when (position) {
+        IconPosition.ONLY -> Box(shell, contentAlignment = Alignment.Center) { ButtonIcon(cell, labelOf(cell)) }
+        IconPosition.TOP -> Column(
+            shell,
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            ButtonIcon(cell, labelOf(cell))
+            PillLabel(cell)
+        }
+        IconPosition.START -> Row(
+            shell,
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(TileDimens.PILL_ICON_GAP.dp, Alignment.CenterHorizontally),
+        ) {
+            ButtonIcon(cell, labelOf(cell))
+            PillLabel(cell)
+        }
     }
 }
 
 @Composable
-private fun SquareButton(cell: ButtonCell, accent: Color, onClick: (String) -> Unit, modifier: Modifier) {
+private fun PillLabel(cell: ButtonCell) = WearText(
+    cell.label,
+    color = labelOf(cell),
+    fontSize = (TileDimens.BUTTON_LABEL_TEXT * cell.scale).sp,
+    maxLines = 1,
+    overflow = TextOverflow.Ellipsis,
+)
+
+@Composable
+private fun SquareButton(cell: ButtonCell, position: IconPosition, accent: Color, onClick: (String) -> Unit, modifier: Modifier) {
     Column(
         modifier = modifier
             .height(TileDimens.BUTTON_MAX_SIZE.dp)
@@ -208,14 +230,16 @@ private fun SquareButton(cell: ButtonCell, accent: Color, onClick: (String) -> U
         verticalArrangement = Arrangement.Center,
     ) {
         ButtonIcon(cell, labelOf(cell))
-        WearText(
-            cell.label,
-            color = labelOf(cell),
-            fontSize = (TileDimens.BUTTON_LABEL_TEXT * cell.scale).sp,
-            maxLines = TileDimens.BUTTON_LABEL_MAX_LINES,
-            textAlign = TextAlign.Center,
-            overflow = TextOverflow.Ellipsis,
-        )
+        if (position != IconPosition.ONLY) {
+            WearText(
+                cell.label,
+                color = labelOf(cell),
+                fontSize = (TileDimens.BUTTON_LABEL_TEXT * cell.scale).sp,
+                maxLines = TileDimens.BUTTON_LABEL_MAX_LINES,
+                textAlign = TextAlign.Center,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 

@@ -22,6 +22,7 @@ import androidx.wear.protolayout.material3.primaryLayout
 import androidx.wear.protolayout.material3.text
 import androidx.wear.protolayout.types.layoutString
 import dev.yunuskorkmaz.evtile.shared.config.ButtonStyle
+import dev.yunuskorkmaz.evtile.shared.config.IconPosition
 import dev.yunuskorkmaz.evtile.shared.config.TileIcon
 import dev.yunuskorkmaz.evtile.shared.R
 
@@ -224,9 +225,9 @@ private fun buttonRow(
         if (index > 0) builder.addContent(Spacer.Builder().setWidth(dp(TileDimens.BUTTON_GAP)).build())
         builder.addContent(
             if (row.style == ButtonStyle.PILL) {
-                button(cell, pillWidth, TileDimens.PILL_HEIGHT, TileDimens.PILL_HEIGHT / 2, accent, stateLabels, true, detailClickable)
+                button(cell, pillWidth, TileDimens.PILL_HEIGHT, TileDimens.PILL_HEIGHT / 2, accent, stateLabels, true, row.iconPosition, detailClickable)
             } else {
-                button(cell, squareSize, squareSize, TileDimens.BUTTON_CORNER, accent, stateLabels, false, detailClickable)
+                button(cell, squareSize, squareSize, TileDimens.BUTTON_CORNER, accent, stateLabels, false, row.iconPosition, detailClickable)
             },
         )
     }
@@ -241,6 +242,7 @@ private fun button(
     accent: Int,
     stateLabels: StateLabels,
     pill: Boolean,
+    position: IconPosition,
     detailClickable: ModifiersBuilders.Clickable?,
 ): LayoutElement {
     val metrics = TileMetrics(cell.scale)
@@ -285,42 +287,57 @@ private fun button(
         else -> TileTheme.BUTTON_INACTIVE_LABEL
     }
     val hasIcon = cell.icon != TileIcon.NONE
-    val content = if (pill) {
-        // Hap: simge solda, etiket yanında iki satıra kadar.
-        val line = Row.Builder().setVerticalAlignment(LayoutElementBuilders.VERTICAL_ALIGN_CENTER)
-        if (hasIcon) {
-            line.addContent(iconImage(cell.icon, metrics.buttonIconSize, labelColor))
-            line.addContent(Spacer.Builder().setWidth(dp(TileDimens.PILL_ICON_GAP)).build())
+    val content = when {
+        // Sadece simge: dar hapta etiket okunmuyor, simge ortalanır (etiket
+        // erişilebilirlik açıklamasında kalır).
+        hasIcon && position == IconPosition.ONLY ->
+            iconImage(cell.icon, metrics.buttonIconSize, labelColor)
+
+        // Simge üstte, etiket altında. Kare düğmenin varsayılanı; hapta da seçilebilir.
+        position == IconPosition.TOP || !pill && position != IconPosition.START -> {
+            val inner = Column.Builder()
+                .setWidth(dp(width - 2 * TileDimens.BUTTON_LABEL_PADDING))
+                .setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
+            if (hasIcon) {
+                inner.addContent(iconImage(cell.icon, metrics.buttonIconSize, labelColor))
+                inner.addContent(Spacer.Builder().setHeight(dp(TileDimens.BUTTON_ICON_GAP)).build())
+            }
+            inner.addContent(
+                text(cell.label, metrics.buttonLabelText, labelColor, maxLines = if (hasIcon) 1 else TileDimens.BUTTON_LABEL_MAX_LINES),
+            )
+            inner.build()
         }
-        line.addContent(
-            Box.Builder()
-                .setWidth(dp(TileGeometryFitter.pillLabelWidth(cell, width)))
-                .setHorizontalAlignment(if (hasIcon) LayoutElementBuilders.HORIZONTAL_ALIGN_START else LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
-                .addContent(
-                    text(
-                        cell.label,
-                        metrics.buttonLabelText,
-                        labelColor,
-                        maxLines = TileDimens.BUTTON_LABEL_MAX_LINES,
-                        align = if (hasIcon) LayoutElementBuilders.TEXT_ALIGN_START else LayoutElementBuilders.TEXT_ALIGN_CENTER,
-                    ),
-                )
-                .build(),
-        )
-        line.build()
-    } else {
-        // Kare: simge üstte, etiket altında tek satır; simgesizse etiket iki satıra kadar.
-        val inner = Column.Builder()
-            .setWidth(dp(width - 2 * TileDimens.BUTTON_LABEL_PADDING))
-            .setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
-        if (hasIcon) {
-            inner.addContent(iconImage(cell.icon, metrics.buttonIconSize, labelColor))
-            inner.addContent(Spacer.Builder().setHeight(dp(TileDimens.BUTTON_ICON_GAP)).build())
+
+        // Simge solda, etiket yanında iki satıra kadar.
+        else -> {
+            val labelWidth = if (pill) {
+                TileGeometryFitter.pillLabelWidth(cell, width)
+            } else {
+                width - 2 * TileDimens.BUTTON_LABEL_PADDING -
+                    if (hasIcon) metrics.buttonIconSize + TileDimens.BUTTON_ICON_GAP else 0f
+            }
+            val line = Row.Builder().setVerticalAlignment(LayoutElementBuilders.VERTICAL_ALIGN_CENTER)
+            if (hasIcon) {
+                line.addContent(iconImage(cell.icon, metrics.buttonIconSize, labelColor))
+                line.addContent(Spacer.Builder().setWidth(dp(if (pill) TileDimens.PILL_ICON_GAP else TileDimens.BUTTON_ICON_GAP)).build())
+            }
+            line.addContent(
+                Box.Builder()
+                    .setWidth(dp(labelWidth))
+                    .setHorizontalAlignment(if (hasIcon) LayoutElementBuilders.HORIZONTAL_ALIGN_START else LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
+                    .addContent(
+                        text(
+                            cell.label,
+                            metrics.buttonLabelText,
+                            labelColor,
+                            maxLines = TileDimens.BUTTON_LABEL_MAX_LINES,
+                            align = if (hasIcon) LayoutElementBuilders.TEXT_ALIGN_START else LayoutElementBuilders.TEXT_ALIGN_CENTER,
+                        ),
+                    )
+                    .build(),
+            )
+            line.build()
         }
-        inner.addContent(
-            text(cell.label, metrics.buttonLabelText, labelColor, maxLines = if (hasIcon) 1 else TileDimens.BUTTON_LABEL_MAX_LINES),
-        )
-        inner.build()
     }
     return Box.Builder()
         .setWidth(dp(width))

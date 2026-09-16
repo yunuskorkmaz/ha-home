@@ -6,7 +6,8 @@ import androidx.wear.protolayout.ResourceBuilders
 // önizleme çizicisi aynı listeyi verir; ikisi ayrı tanım tutmasın.
 object TileResources {
 
-    const val VERSION = "2"
+    // Simge listesi değişince artırılır; saat eski kaynakları önbelleğe alır.
+    const val VERSION = "3"
 
     fun build(): ResourceBuilders.Resources {
         val resources = ResourceBuilders.Resources.Builder().setVersion(VERSION)
