@@ -56,6 +56,8 @@ fun tileLayout(
     selectableRows: Boolean = false,
     selectedRow: Int? = null,
     accentOverride: Int? = null,
+    // "Detayı aç" aksiyonlu düğmelere bağlanır; yoksa o düğmeler pasif çizilir.
+    detailClickable: ModifiersBuilders.Clickable? = null,
 ): LayoutElement {
     val screen = ScreenShape(
         widthDp = deviceParameters.screenWidthDp.toFloat(),
@@ -83,7 +85,7 @@ fun tileLayout(
                 is RowContent.Text -> TileMetrics(row.scale).let {
                     textBox(row.text, width, it.textRowHeight, it.textRowText, TileTheme.SECONDARY_TEXT)
                 }
-                is RowContent.Buttons -> buttonRow(row, geometry.buttonSize, width, accent, stateLabels)
+                is RowContent.Buttons -> buttonRow(row, geometry.buttonSize, width, accent, stateLabels, detailClickable)
             }
             )
         column.addContent(
@@ -209,15 +211,22 @@ private fun semantics(description: String) =
         .build()
 
 // pillWidth: hap satırında tek hapın genişliği (kare satırda kullanılmaz).
-private fun buttonRow(row: RowContent.Buttons, squareSize: Float, pillWidth: Float, accent: Int, stateLabels: StateLabels): LayoutElement {
+private fun buttonRow(
+    row: RowContent.Buttons,
+    squareSize: Float,
+    pillWidth: Float,
+    accent: Int,
+    stateLabels: StateLabels,
+    detailClickable: ModifiersBuilders.Clickable?,
+): LayoutElement {
     val builder = Row.Builder().setVerticalAlignment(LayoutElementBuilders.VERTICAL_ALIGN_CENTER)
     row.buttons.forEachIndexed { index, cell ->
         if (index > 0) builder.addContent(Spacer.Builder().setWidth(dp(TileDimens.BUTTON_GAP)).build())
         builder.addContent(
             if (row.style == ButtonStyle.PILL) {
-                button(cell, pillWidth, TileDimens.PILL_HEIGHT, TileDimens.PILL_HEIGHT / 2, accent, stateLabels, pill = true)
+                button(cell, pillWidth, TileDimens.PILL_HEIGHT, TileDimens.PILL_HEIGHT / 2, accent, stateLabels, true, detailClickable)
             } else {
-                button(cell, squareSize, squareSize, TileDimens.BUTTON_CORNER, accent, stateLabels, pill = false)
+                button(cell, squareSize, squareSize, TileDimens.BUTTON_CORNER, accent, stateLabels, false, detailClickable)
             },
         )
     }
@@ -232,6 +241,7 @@ private fun button(
     accent: Int,
     stateLabels: StateLabels,
     pill: Boolean,
+    detailClickable: ModifiersBuilders.Clickable?,
 ): LayoutElement {
     val metrics = TileMetrics(cell.scale)
     val fill = when {
@@ -257,8 +267,11 @@ private fun button(
                 .build(),
         )
         .setSemantics(semantics.build())
-    // LoadAction yeni bir tile isteği tetikler; o istekte lastClickableId bu id olur.
-    if (cell.actionable) {
+    // "Detayı aç" düğmesi LaunchAction taşır; diğerleri LoadAction ile yeni bir tile
+    // isteği tetikler, o istekte lastClickableId bu id olur.
+    if (cell.opensDetail) {
+        if (detailClickable != null) modifiers.setClickable(detailClickable)
+    } else if (cell.actionable) {
         modifiers.setClickable(
             ModifiersBuilders.Clickable.Builder()
                 .setId(cell.clickableId)

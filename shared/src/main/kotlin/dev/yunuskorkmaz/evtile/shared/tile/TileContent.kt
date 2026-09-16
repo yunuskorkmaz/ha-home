@@ -1,5 +1,6 @@
 package dev.yunuskorkmaz.evtile.shared.tile
 
+import dev.yunuskorkmaz.evtile.shared.config.ActionType
 import dev.yunuskorkmaz.evtile.shared.config.BigValueRow
 import dev.yunuskorkmaz.evtile.shared.config.ButtonRow
 import dev.yunuskorkmaz.evtile.shared.config.ButtonStyle
@@ -69,7 +70,7 @@ data class TileContent(
 
                     is ButtonRow -> row.buttons
                         .withIndex()
-                        .filter { filled(it.value.entityId) }
+                        .filter { filled(it.value.entityId) || it.value.action == ActionType.OPEN_DETAIL }
                         .take(TileConfig.MAX_ROW_ITEMS)
                         .map { (buttonIndex, item) ->
                             ButtonCell(
@@ -77,7 +78,9 @@ data class TileContent(
                                 label = item.label.ifEmpty { placeholder.orEmpty() },
                                 active = activeOverrides[item.entityId]
                                     ?: ActiveState.isActive(item.entityId, values[item.entityId]?.state),
-                                actionable = ServiceMapping.resolve(item.entityId, item.action) != null,
+                                actionable = item.action == ActionType.OPEN_DETAIL ||
+                                    ServiceMapping.resolve(item.entityId, item.action) != null,
+                                opensDetail = item.action == ActionType.OPEN_DETAIL,
                                 // Aç/kapa durumu olan domain: erişilebilirlikte "anahtar, açık/kapalı" okunur.
                                 toggleable = ActiveState.hasOnOffState(item.entityId),
                                 icon = TileIcons.resolve(item.icon, item.entityId),
@@ -153,6 +156,8 @@ data class ButtonCell(
     // false: domain aksiyon almıyor; düğme dokunulamaz çizilir.
     val actionable: Boolean,
     val toggleable: Boolean = false,
+    // Servis çağırmaz; kaydırmalı detay ekranını açar.
+    val opensDetail: Boolean = false,
     // Çözülmüş simge (AUTO değil); NONE ise simgesiz.
     val icon: TileIcon = TileIcon.NONE,
     // Etiket ve simge ölçeği (düğme boyutu değil).

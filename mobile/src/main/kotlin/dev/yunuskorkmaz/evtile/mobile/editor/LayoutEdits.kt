@@ -14,7 +14,8 @@ import dev.yunuskorkmaz.evtile.shared.ha.EntityState
 
 // Editörde bir entity'nin atanacağı yer: tile, satır ve (çok öğeli satırda) öğe sırası.
 // item == satırdaki öğe sayısı ise yeni öğe eklenir.
-data class PickTarget(val tile: Int, val row: Int, val item: Int = 0)
+// detail: satır, tile düzeninde değil detay ekranında.
+data class PickTarget(val tile: Int, val row: Int, val item: Int = 0, val detail: Boolean = false)
 
 // Düzen üzerindeki saf değişiklikler. Geçersiz sıra ya da sınır aşımında düzen değişmez.
 object LayoutEdits {

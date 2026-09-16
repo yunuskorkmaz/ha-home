@@ -86,8 +86,14 @@
         <item quantity="other">%1$d entity</item>
     </plurals>
     <string name="editor_add_row">Satır ekle</string>
+    <string name="editor_add_short">+ Ekle</string>
+    <string name="editor_surface_tile">Tile</string>
+    <string name="editor_surface_detail">Detay ekranı</string>
+    <string name="editor_empty_detail_hint">Detay ekranı boş. Satır eklerseniz tile\'a dokununca açılan kaydırmalı ekran oluşur; burada sığma sınırı yoktur.</string>
     <string name="editor_add_tile">+ Tile</string>
     <string name="editor_remove_tile">Tile %1$d\'i sil</string>
+    <string name="editor_tile_settings">Tile ayarları</string>
+    <string name="editor_empty_hint">Bu tile boş. "Satır ekle" ile başlayın ya da bir şablon seçin.</string>
     <string name="editor_select_row_hint">Düzenlemek için önizlemede ya da yukarıda bir satıra dokunun.</string>
     <string name="tile_name_first">Ev</string>
     <string name="tile_name_numbered">Ev %1$d</string>
@@ -156,6 +162,7 @@
     <string name="action_turn_on">Aç</string>
     <string name="action_turn_off">Kapat</string>
     <string name="action_press">Bas</string>
+    <string name="action_open_detail">Detay ekranını aç</string>
     <string name="picker_title_button">Düğme için entity</string>
     <string name="picker_search">Ara (ad veya entity id)</string>
     <string name="picker_back">Geri</string>

@@ -23,15 +23,18 @@ One UI 8 Watch.
 
 ```
 :shared   Kotlin, Android kütüphanesi. Yapılandırma veri modeli,
-          JSON serileştirme, HA REST istemcisi, entity→servis eşlemesi.
-          Her iki tarafın da kullandığı tek gerçek kaynağı burasıdır.
+          JSON serileştirme, HA REST istemcisi, entity→servis eşlemesi,
+          tile çizimi (ProtoLayout) ve detay ekranı çizimi (Wear
+          Compose). Her iki tarafın da kullandığı tek gerçek kaynağı
+          burasıdır; telefon önizlemesi saatteki çizimin ta kendisidir.
 
 :mobile   Telefon uygulaması. Jetpack Compose. Bağlantı kurulumu,
           entity seçici, düzen editörü. Yapılandırmayı Data Layer ile
           saate gönderir.
 
-:wear     Saat uygulaması. TileService + ProtoLayout. Compose YOK.
-          Yapılandırmayı dinler, tile'ı ona göre çizer.
+:wear     Saat uygulaması. TileService + ProtoLayout ile tile'lar,
+          Compose for Wear OS ile kaydırmalı detay ekranı
+          (DetailActivity). Yapılandırmayı dinler, ona göre çizer.
 ```
 
 `:shared` hiçbir zaman `:mobile` veya `:wear`'a bağımlı olmaz. Bir kod
@@ -168,6 +171,17 @@ ANDROID_SERIAL=emulator-5554 ./gradlew :shared:connectedDebugAndroidTest
 adb devices                         # saat ve telefon ayrı ayrı
 adb -s <telefon> install -r mobile/build/outputs/apk/debug/mobile-debug.apk
 adb -s <saat>    install -r wear/build/outputs/apk/debug/wear-debug.apk
+```
+
+Telefon eşleşmesi olmayan emülatörde yapılandırmayı doğrudan yazmak için
+(yalnızca debug derleme; dosyadaki bağlantı yok sayılır, cihazda kayıtlı
+bağlantı korunur):
+
+```bash
+adb -s <saat> shell "run-as dev.yunuskorkmaz.evtile sh -c 'cat > files/config.json'" < config.json
+adb -s <saat> shell am broadcast \
+  -n dev.yunuskorkmaz.evtile/dev.yunuskorkmaz.evtile.wear.debug.DebugConfigReceiver \
+  --es file config.json
 ```
 
 Saat emülatörü (Wear OS 6, küçük yuvarlak) ve tile'ı yükleyip göstermek:

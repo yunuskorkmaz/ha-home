@@ -13,14 +13,18 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -32,6 +36,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -43,6 +48,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -53,10 +59,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -91,7 +99,9 @@ fun EditorScreen(
     val tile = state.tile
     val values = state.values
     val placeholder = stringResource(R.string.preview_placeholder)
-    val content = remember(tile, values, placeholder) { TileContent.from(tile, values, placeholder = placeholder) }
+    // Düzenlenen yüzey: tile düzeni ya da detay ekranı. İkisi de aynı içerik üreticisinden geçer.
+    val surface = remember(tile, state.editingDetail) { if (state.editingDetail) tile.asDetailTile() else tile }
+    val content = remember(surface, values, placeholder) { TileContent.from(surface, values, placeholder = placeholder) }
     val geometry = remember(content) {
         TileGeometryFitter.fit(
             ScreenShape(Dimens.PREVIEW_WATCH_DIAMETER_DP, Dimens.PREVIEW_WATCH_DIAMETER_DP, isRound = true),
@@ -160,31 +170,40 @@ fun EditorScreen(
                 onAdd = { templateSheet = TemplateMode.NEW_TILE },
             )
 
+            // Tuval sabit: satır ayarları kaydırılırken önizleme hep görünür.
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(top = Dimens.inlineSpacing),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(Dimens.inlineSpacing),
+            ) {
+                SurfacePicker(state.editingDetail, viewModel::onSelectSurface)
+                val onRowClick: (Int) -> Unit = { viewModel.onSelectRow(if (state.selectedRow == it) null else it) }
+                if (state.editingDetail) {
+                    DeviceDetailPreview(content, state.selectedRow, onRowClick)
+                } else {
+                    DeviceTilePreview(content, state.selectedRow, onRowClick)
+                }
+                RowStrip(
+                    state = state,
+                    content = content,
+                    visibleRows = geometry.visibleRows,
+                    onSelect = viewModel::onSelectRow,
+                    onAddRow = viewModel::onAddRow,
+                    onAddFromDevice = onAddFromDevice,
+                    onTemplates = { templateSheet = TemplateMode.REPLACE },
+                )
+            }
+            HorizontalDivider()
+
             Column(
                 modifier = Modifier
-                    .fillMaxSize()
+                    .weight(1f)
                     .verticalScroll(rememberScrollState())
-                    .padding(Dimens.screenPadding),
+                    .padding(horizontal = Dimens.screenPadding)
+                    .padding(top = Dimens.fieldSpacing, bottom = Dimens.sectionSpacing),
                 verticalArrangement = Arrangement.spacedBy(Dimens.fieldSpacing),
             ) {
-                DeviceTilePreview(
-                    content = content,
-                    selectedRow = state.selectedRow,
-                    onRowClick = { viewModel.onSelectRow(if (state.selectedRow == it) null else it) },
-                    modifier = Modifier.align(Alignment.CenterHorizontally),
-                )
-
                 EntitiesStatus(state.entities, onOpenConnection, viewModel::onRefreshEntities)
-
-                Row(horizontalArrangement = Arrangement.spacedBy(Dimens.inlineSpacing), modifier = Modifier.fillMaxWidth()) {
-                    AddRowButton(Modifier.weight(1f), viewModel::onAddRow, onAddFromDevice)
-                    OutlinedButton(onClick = { templateSheet = TemplateMode.REPLACE }, modifier = Modifier.weight(1f)) {
-                        Text(stringResource(R.string.editor_templates))
-                    }
-                }
-
-                // Satır listesi: önizlemede görünmeyen (sığmayan) satırlar da buradan seçilir.
-                RowChips(state, content, geometry.visibleRows, onSelect = viewModel::onSelectRow)
 
                 val row = state.row
                 val rowIndex = state.selectedRow
@@ -193,41 +212,41 @@ fun EditorScreen(
                     RowPanel(
                         row = row,
                         rowIndex = rowIndex,
-                        rowCount = tile.rows.size,
-                        hiddenOnWatch = contentIndex >= geometry.visibleRows,
-                        truncated = contentIndex in geometry.truncatedRows,
+                        rowCount = state.rows.size,
+                        // Detay ekranı kaydırıldığı için sığma uyarısı yalnızca tile'da anlamlı.
+                        hiddenOnWatch = !state.editingDetail && contentIndex >= geometry.visibleRows,
+                        truncated = !state.editingDetail && contentIndex in geometry.truncatedRows,
                         entity = state::entity,
                         onChange = viewModel::onUpdateRow,
-                        onPick = { item, slot -> onPickEntity(PickTarget(state.selectedTile, rowIndex, item), slot) },
+                        onPick = { item, slot -> onPickEntity(PickTarget(state.selectedTile, rowIndex, item, state.editingDetail), slot) },
                         onMove = viewModel::onMoveRow,
                         onRemove = viewModel::onRemoveRow,
                     )
-                } else if (tile.rows.isNotEmpty()) {
+                } else {
                     Text(
-                        stringResource(R.string.editor_select_row_hint),
+                        stringResource(
+                            when {
+                                state.rows.isNotEmpty() -> R.string.editor_select_row_hint
+                                state.editingDetail -> R.string.editor_empty_detail_hint
+                                else -> R.string.editor_empty_hint
+                            },
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
 
-                Text(stringResource(R.string.editor_section_text_size), style = MaterialTheme.typography.titleSmall)
-                TextSizePicker(selected = tile.textSize, onSelect = viewModel::onTextSizeSelect)
-
-                Text(stringResource(R.string.editor_section_accent), style = MaterialTheme.typography.titleSmall)
-                AccentPicker(selected = tile.accentColor, onSelect = viewModel::onAccentSelect)
-
-                if (state.config.tiles.size > 1) {
-                    TextButton(onClick = { confirmRemoveTile = true }) {
-                        Text(stringResource(R.string.editor_remove_tile, state.selectedTile + 1), color = MaterialTheme.colorScheme.error)
-                    }
-                }
-
-                HorizontalDivider()
-                Button(onClick = viewModel::onSend, enabled = state.sendState != SendState.SENDING, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.send_to_watch))
-                }
-                SendStatus(state.sendState)
+                TileSettings(
+                    tile = tile,
+                    canRemoveTile = state.config.tiles.size > 1,
+                    tileNumber = state.selectedTile + 1,
+                    onTextSize = viewModel::onTextSizeSelect,
+                    onAccent = viewModel::onAccentSelect,
+                    onRemoveTile = { confirmRemoveTile = true },
+                )
             }
+
+            SendBar(state.sendState, onSend = viewModel::onSend)
         }
     }
 
@@ -315,22 +334,80 @@ private fun TileTabs(count: Int, selected: Int, onSelect: (Int) -> Unit, onAdd: 
 fun tileName(index: Int): String =
     if (index == 0) stringResource(R.string.tile_name_first) else stringResource(R.string.tile_name_numbered, index + 1)
 
+// Tile düzeni ile detay ekranı arasında geçiş. Detay ekranı tile'a dokununca açılır.
 @Composable
-private fun AddRowButton(modifier: Modifier, onAdd: (RowType) -> Unit, onAddFromDevice: () -> Unit) {
+private fun SurfacePicker(editingDetail: Boolean, onSelect: (Boolean) -> Unit) {
+    SingleChoiceSegmentedButtonRow(Modifier.padding(horizontal = Dimens.screenPadding)) {
+        SegmentedButton(
+            selected = !editingDetail,
+            onClick = { onSelect(false) },
+            shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+        ) { Text(stringResource(R.string.editor_surface_tile)) }
+        SegmentedButton(
+            selected = editingDetail,
+            onClick = { onSelect(true) },
+            shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+        ) { Text(stringResource(R.string.editor_surface_detail)) }
+    }
+}
+
+// Tuvalin altındaki tek satırlık şerit: satırlar + ekleme menüsü. Önizlemede
+// görünmeyen (saate sığmayan) satırlar ⚠ ile işaretlenir.
+@Composable
+private fun RowStrip(
+    state: EditorUiState,
+    content: TileContent,
+    visibleRows: Int,
+    onSelect: (Int?) -> Unit,
+    onAddRow: (RowType) -> Unit,
+    onAddFromDevice: () -> Unit,
+    onTemplates: () -> Unit,
+) {
+    val hidden = content.rows.drop(visibleRows).map { it.sourceRow }.toSet()
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = Dimens.screenPadding),
+        horizontalArrangement = Arrangement.spacedBy(Dimens.inlineSpacing),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        // Satırlar kayar, ekleme menüsü sağda sabit kalır.
+        Row(
+            modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(Dimens.inlineSpacing),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+                state.rows.forEachIndexed { index, row ->
+                val name = stringResource(rowTypeName(row))
+                FilterChip(
+                    selected = state.selectedRow == index,
+                    onClick = { onSelect(if (state.selectedRow == index) null else index) },
+                    label = { Text(if (index in hidden) "${index + 1}. $name ⚠" else "${index + 1}. $name") },
+                )
+            }
+        }
+        AddMenu(onAddRow, onAddFromDevice, onTemplates)
+    }
+}
+
+@Composable
+private fun AddMenu(onAddRow: (RowType) -> Unit, onAddFromDevice: () -> Unit, onTemplates: () -> Unit) {
     var expanded by remember { mutableStateOf(false) }
-    Box(modifier) {
-        OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.editor_add_row))
+    Box {
+        FilledTonalButton(onClick = { expanded = true }, contentPadding = PaddingValues(horizontal = Dimens.fieldSpacing)) {
+            Text(stringResource(R.string.editor_add_short))
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             DropdownMenuItem(text = { Text(stringResource(R.string.editor_add_from_device)) }, onClick = {
                 onAddFromDevice()
                 expanded = false
             })
+            DropdownMenuItem(text = { Text(stringResource(R.string.editor_templates)) }, onClick = {
+                onTemplates()
+                expanded = false
+            })
             HorizontalDivider()
             RowType.entries.forEach { type ->
                 DropdownMenuItem(text = { Text(stringResource(rowTypeName(type))) }, onClick = {
-                    onAdd(type)
+                    onAddRow(type)
                     expanded = false
                 })
             }
@@ -338,29 +415,58 @@ private fun AddRowButton(modifier: Modifier, onAdd: (RowType) -> Unit, onAddFrom
     }
 }
 
+// Tile geneli ayarlar; satır ayarlarının altında, katlanabilir.
 @Composable
-private fun RowChips(state: EditorUiState, content: TileContent, visibleRows: Int, onSelect: (Int?) -> Unit) {
-    val rows = state.tile.rows
-    if (rows.isEmpty()) return
-    val hidden = content.rows.drop(visibleRows).map { it.sourceRow }.toSet()
-    Column(verticalArrangement = Arrangement.spacedBy(Dimens.inlineSpacing)) {
-        rows.chunked(CHIPS_PER_LINE).forEachIndexed { chunkIndex, chunk ->
-            Row(horizontalArrangement = Arrangement.spacedBy(Dimens.inlineSpacing)) {
-                chunk.forEachIndexed { offset, row ->
-                    val index = chunkIndex * CHIPS_PER_LINE + offset
-                    val name = stringResource(rowTypeName(row))
-                    FilterChip(
-                        selected = state.selectedRow == index,
-                        onClick = { onSelect(if (state.selectedRow == index) null else index) },
-                        label = { Text(if (index in hidden) "${index + 1}. $name ⚠" else "${index + 1}. $name") },
-                    )
+private fun TileSettings(
+    tile: dev.yunuskorkmaz.evtile.shared.config.TileConfig,
+    canRemoveTile: Boolean,
+    tileNumber: Int,
+    onTextSize: (TextSize) -> Unit,
+    onAccent: (String) -> Unit,
+    onRemoveTile: () -> Unit,
+) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    Column {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth().clickable { expanded = !expanded },
+        ) {
+            Text(stringResource(R.string.editor_tile_settings), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+            Icon(
+                if (expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                contentDescription = null,
+            )
+        }
+        if (expanded) {
+            Column(verticalArrangement = Arrangement.spacedBy(Dimens.fieldSpacing), modifier = Modifier.padding(top = Dimens.inlineSpacing)) {
+                TextSizePicker(tile.textSize, onTextSize)
+                AccentPicker(tile.accentColor, onAccent)
+                if (canRemoveTile) {
+                    TextButton(onClick = onRemoveTile) {
+                        Text(stringResource(R.string.editor_remove_tile, tileNumber), color = MaterialTheme.colorScheme.error)
+                    }
                 }
             }
         }
     }
 }
 
-private const val CHIPS_PER_LINE = 3
+@Composable
+private fun SendBar(state: SendState, onSend: () -> Unit) {
+    Surface(tonalElevation = SEND_BAR_ELEVATION) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(Dimens.screenPadding),
+            verticalArrangement = Arrangement.spacedBy(Dimens.inlineSpacing),
+        ) {
+            SendStatus(state)
+            Button(onClick = onSend, enabled = state != SendState.SENDING, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.send_to_watch))
+            }
+        }
+    }
+}
+
+private val SEND_BAR_ELEVATION = 3.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

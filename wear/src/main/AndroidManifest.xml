@@ -24,6 +24,15 @@
             android:name="com.google.android.wearable.standalone"
             android:value="true" />
 
+        <!-- Tile'a dokununca açılan kaydırmalı ekran. exported: tile'ın LaunchAction'ı
+             sistem üzerinden başlatır. -->
+        <activity
+            android:name=".detail.DetailActivity"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.DeviceDefault" />
+
         <!-- Telefondan gelen yapılandırma. Yol DataLayerProtocol.CONFIG_PATH ile aynı olmalı. -->
         <service
             android:name=".datalayer.ConfigListenerService"

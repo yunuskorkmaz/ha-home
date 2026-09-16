@@ -210,4 +210,19 @@ class TileContentTest {
         assertNull(TileContent.from(TileConfig(accentColor = "x"), values).accentColor)
         assertTrue(TileContent.from(TileConfig(), values).isEmpty)
     }
+
+    @Test
+    fun `detay dugmesi entity olmadan cizilir ve servis cagirmaz`() {
+        val tile = TileConfig(
+            rows = listOf(
+                ButtonRow(listOf(ButtonItem(label = "Detay", action = ActionType.OPEN_DETAIL))),
+            ),
+        )
+
+        val cell = (TileContent.from(tile, emptyMap()).rows.single() as RowContent.Buttons).buttons.single()
+
+        assertTrue(cell.opensDetail)
+        assertTrue(cell.actionable)
+        assertEquals("Detay", cell.label)
+    }
 }

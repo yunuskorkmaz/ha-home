@@ -3,9 +3,10 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <application>
-        <!-- adb shell am broadcast -n ile çağrılabilmesi için exported. Release'e girmez. -->
+        <!-- Emülatörde telefon eşleşmesi olmadan yapılandırma yazmak için; adb
+             ile tetiklendiği için exported olmak zorunda. Yalnızca debug. -->
         <receiver
-            android:name=".debug.DebugConfigReceiver"
+            android:name="dev.yunuskorkmaz.evtile.wear.debug.DebugConfigReceiver"
             android:exported="true"
             tools:ignore="ExportedReceiver" />
     </application>

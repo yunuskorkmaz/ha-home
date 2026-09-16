@@ -3,11 +3,15 @@ package dev.yunuskorkmaz.evtile.wear.tile
 import android.content.Context
 import android.os.SystemClock
 import android.util.Log
+import androidx.wear.protolayout.ActionBuilders
 import androidx.wear.protolayout.DeviceParametersBuilders.DeviceParameters
+import androidx.wear.protolayout.ModifiersBuilders
 import androidx.wear.protolayout.LayoutElementBuilders.LayoutElement
 import dev.yunuskorkmaz.evtile.shared.config.ButtonRow
 import dev.yunuskorkmaz.evtile.shared.config.TileConfig
 import dev.yunuskorkmaz.evtile.shared.config.entityIds
+import dev.yunuskorkmaz.evtile.shared.detail.DETAIL_CLICKABLE_ID
+import dev.yunuskorkmaz.evtile.shared.detail.EXTRA_TILE_INDEX
 import dev.yunuskorkmaz.evtile.shared.ha.ServiceCall
 import dev.yunuskorkmaz.evtile.shared.ha.ServiceMapping
 import dev.yunuskorkmaz.evtile.shared.tile.ActiveState
@@ -20,6 +24,7 @@ import dev.yunuskorkmaz.evtile.shared.tile.tileLayout
 import dev.yunuskorkmaz.evtile.shared.tile.unauthorizedLayout
 import dev.yunuskorkmaz.evtile.wear.action.ServiceCallWorker
 import dev.yunuskorkmaz.evtile.wear.config.ConfigRepository
+import dev.yunuskorkmaz.evtile.wear.detail.DetailActivity
 import dev.yunuskorkmaz.evtile.wear.state.CachedValues
 import dev.yunuskorkmaz.evtile.wear.state.StateRules
 import dev.yunuskorkmaz.evtile.wear.state.TileStateStore
@@ -79,10 +84,28 @@ class TileRequestHandler(private val context: Context, private val tileIndex: In
         val now = System.currentTimeMillis()
         val content = TileContent.from(tile, cached?.values.orEmpty(), effectiveOverrides)
             .copy(stale = StateRules.isStale(cached, tile.entityIds, now))
-        val layout = if (content.isEmpty) emptyLayout(context, device) else tileLayout(context, device, content)
+        val layout = if (content.isEmpty) {
+            emptyLayout(context, device)
+        } else {
+            tileLayout(context, device, content, detailClickable = detailClickable(tile))
+        }
         // Dokunuşta layout'un ne kadar sürede döndüğü (kabul kriteri: renk 100 ms içinde).
         Log.d(TAG, "tile=$tileIndex istek ${SystemClock.elapsedRealtime() - startedAt} ms, dokunuş=${clicked != null}")
         return TileResponse(layout, config.refreshMinutes * MILLIS_PER_MINUTE)
+    }
+
+    // "Detayı aç" düğmesi kaydırmalı detay ekranını başlatır.
+    private fun detailClickable(tile: TileConfig): ModifiersBuilders.Clickable? {
+        if (tile.detail.isEmpty()) return null
+        val activity = ActionBuilders.AndroidActivity.Builder()
+            .setPackageName(context.packageName)
+            .setClassName(DetailActivity::class.java.name)
+            .addKeyToExtraMapping(EXTRA_TILE_INDEX, ActionBuilders.AndroidIntExtra.Builder().setValue(tileIndex).build())
+            .build()
+        return ModifiersBuilders.Clickable.Builder()
+            .setId(DETAIL_CLICKABLE_ID)
+            .setOnClick(ActionBuilders.LaunchAction.Builder().setAndroidActivity(activity).build())
+            .build()
     }
 
     private data class Click(val call: ServiceCall, val expectedActive: Boolean)

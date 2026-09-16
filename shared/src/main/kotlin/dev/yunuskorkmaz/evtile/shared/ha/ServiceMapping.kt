@@ -59,5 +59,6 @@ object ServiceMapping {
         ActionType.TURN_OFF -> "turn_off"
         ActionType.PRESS -> "press"
         ActionType.AUTO -> error("AUTO çözülmeden servis adına çevrilemez")
+        ActionType.OPEN_DETAIL -> error("OPEN_DETAIL servis çağırmaz")
     }
 }

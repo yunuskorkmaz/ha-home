@@ -571,3 +571,38 @@ aynı çıktı (değerler farklıydı, çünkü saat sahte sunucuya bağlıydı)
 Kalan tek fark yazı tipi: çizim motoru aynı, ama yazı tipi cihazın
 sistem yazı tipidir (saatte One UI, telefonda Roboto). Metin genişliği
 bu yüzden birkaç piksel oynayabilir.
+
+### 7.10 Editör: tuval + denetçi
+
+Editör ekranı sabit bölgelere ayrıldı; önizleme kaydırmayla kaybolmuyor:
+
+- Üstte tile sekmeleri, altında **Tile / Detay ekranı** seçici.
+- Ortada **tuval**: önizleme + tek satırlık, yatay kaydırılan satır
+  şeridi. Saate sığmayan satırlar şeritte `⚠` ile işaretlenir. Şeridin
+  sağında sabit `+ Ekle` menüsü (satır tipleri, cihazdan ekle, şablonlar).
+- Altında **denetçi**: yalnızca seçili satırın ayarları kaydırılır; tile
+  geneli ayarlar (yazı boyutu, vurgu rengi, tile'ı sil) katlanabilir
+  "Tile ayarları" bölümünde.
+- En altta sabit **Saate gönder** çubuğu.
+
+### 7.11 Kaydırmalı detay ekranı
+
+Her tile'ın, tile düzeninden bağımsız ikinci bir satır listesi var:
+`TileConfig.detail`. Sığma sınırı yoktur, kaydırılır.
+
+- Saatte `DetailActivity` (Compose for Wear OS, `ScalingLazyColumn`)
+  çizer. **Tile'lar yine ProtoLayout'tur**; Compose yalnızca bu ekranda.
+- Çizim kodu `:shared/detail/DetailScreen.kt`'te: saat ve telefon
+  önizlemesi aynı composable'ı kullanır, yani §7.9'daki "önizleme =
+  cihaz" garantisi detay ekranı için de geçerli.
+- İçerik aynı `TileContent.from()` üreticisinden gelir; değer biçimleme,
+  simge çözümü, yazı ölçeği ve aktiflik kuralları tile ile birebir aynı.
+- Detay ekranı `ActionType.OPEN_DETAIL` aksiyonlu bir düğmeden açılır.
+  Bu düğme entity gerektirmez, servis çağırmaz; ProtoLayout'ta
+  `LaunchAction` taşır. Tile'ın **kök öğesine** bağlanan tıklama Wear
+  tarafından yutuluyor (emülatörde denendi, hiç tetiklenmedi), bu yüzden
+  açık bir düğme kullanılıyor.
+- Detay ekranındaki dokunuşlar tile ile aynı yolu izler: optimistik
+  durum + `ServiceCallWorker`.
+- Değerler `TileConfig.entityIds`'e detay satırları da eklendiği için
+  aynı tek template çağrısıyla gelir.

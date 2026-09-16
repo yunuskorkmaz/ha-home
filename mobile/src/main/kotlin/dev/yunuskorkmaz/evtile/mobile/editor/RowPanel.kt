@@ -222,10 +222,16 @@ private fun ButtonItemEditor(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(Dimens.inlineSpacing)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) { EntityChooser(item.entityId, entity, onPick) }
+            Column(Modifier.weight(1f)) {
+                if (item.action == ActionType.OPEN_DETAIL) {
+                    Text(stringResource(R.string.action_open_detail), style = MaterialTheme.typography.bodyLarge)
+                } else {
+                    EntityChooser(item.entityId, entity, onPick)
+                }
+            }
             if (onRemove != null) RemoveButton(onRemove)
         }
-        if (item.entityId.isNotEmpty()) {
+        if (item.entityId.isNotEmpty() || item.action == ActionType.OPEN_DETAIL) {
             LabelField(
                 item.label,
                 R.string.dialog_label,
@@ -273,8 +279,11 @@ private fun EntityChooser(entityId: String, entity: EntityState?, onPick: () -> 
 
 @Composable
 private fun ActionChooser(item: ButtonItem, onSelect: (ActionType) -> Unit) {
-    val supported = ActionType.entries.filter { it in ServiceMapping.supportedActions(item.entityId) }
-    if (supported.isEmpty()) {
+    // "Detayı aç" entity'ye bağlı değil; her düğmede seçilebilir.
+    val supported = ActionType.entries.filter {
+        it == ActionType.OPEN_DETAIL || it in ServiceMapping.supportedActions(item.entityId)
+    }
+    if (supported.size == 1 && item.action != ActionType.OPEN_DETAIL && item.entityId.isNotEmpty()) {
         Text(stringResource(R.string.dialog_passive_entity), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         return
     }
@@ -437,6 +446,7 @@ fun actionName(action: ActionType): String = stringResource(
         ActionType.TURN_ON -> R.string.action_turn_on
         ActionType.TURN_OFF -> R.string.action_turn_off
         ActionType.PRESS -> R.string.action_press
+        ActionType.OPEN_DETAIL -> R.string.action_open_detail
     },
 )
 

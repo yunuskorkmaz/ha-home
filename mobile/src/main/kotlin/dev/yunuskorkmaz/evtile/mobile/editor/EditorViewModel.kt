@@ -56,7 +56,9 @@ data class EditorUiState(
     val loaded: Boolean = false,
     val config: AppConfig = LayoutRepository.emptyLayout(),
     val selectedTile: Int = 0,
-    // Paneli açık satır (seçili tile içinde).
+    // false: tile düzeni, true: tile'a dokununca açılan kaydırmalı detay ekranı.
+    val editingDetail: Boolean = false,
+    // Paneli açık satır (düzenlenen yüzey içinde).
     val selectedRow: Int? = null,
     val entities: EntitiesState = EntitiesState.Loading,
     // Cihaz listesi yalnızca "Cihazdan ekle" açılınca çekilir.
@@ -67,8 +69,12 @@ data class EditorUiState(
     val tile: TileConfig
         get() = config.tiles.getOrElse(selectedTile) { TileConfig() }
 
+    // Düzenlenen yüzeyin satırları: tile düzeni ya da detay ekranı.
+    val rows: List<TileRow>
+        get() = if (editingDetail) tile.detail else tile.rows
+
     val row: TileRow?
-        get() = selectedRow?.let { tile.rows.getOrNull(it) }
+        get() = selectedRow?.let { rows.getOrNull(it) }
 
     val values: Map<String, EntityValue>
         get() = loadedEntities.associate { it.entityId to it.toEntityValue() }
@@ -161,11 +167,11 @@ class EditorViewModel(
         }
     }
 
-    // Cihazdan üretilen satırlar seçili tile'ın sonuna eklenir; ilki seçilir.
+    // Cihazdan üretilen satırlar düzenlenen yüzeyin sonuna eklenir; ilki seçilir.
     fun onAddRows(rows: List<TileRow>) {
         if (rows.isEmpty()) return
-        val firstNew = _state.value.tile.rows.size
-        editTile(selectedRow = firstNew) { tile -> rows.fold(tile) { acc, row -> LayoutEdits.addRow(acc, row) } }
+        val firstNew = _state.value.rows.size
+        editRows(selectedRow = firstNew) { tile -> rows.fold(tile) { acc, row -> LayoutEdits.addRow(acc, row) } }
     }
 
     // --- Tile'lar
@@ -198,30 +204,35 @@ class EditorViewModel(
 
     fun onSelectRow(index: Int?) = _state.update { it.copy(selectedRow = index) }
 
+    // Tile düzeni ile detay ekranı arasında geçiş; seçim sıfırlanır.
+    fun onSelectSurface(detail: Boolean) = _state.update { it.copy(editingDetail = detail, selectedRow = null) }
+
     fun onAddRow(type: RowType) {
-        val tile = _state.value.tile
-        editTile(selectedRow = tile.rows.size) { LayoutEdits.addRow(it, LayoutEdits.newRow(type)) }
+        val size = _state.value.rows.size
+        editRows(selectedRow = size) { LayoutEdits.addRow(it, LayoutEdits.newRow(type)) }
     }
 
     fun onUpdateRow(row: TileRow) {
         val index = _state.value.selectedRow ?: return
-        editTile { LayoutEdits.updateRow(it, index, row) }
+        editRows { LayoutEdits.updateRow(it, index, row) }
     }
 
     fun onMoveRow(delta: Int) {
         val index = _state.value.selectedRow ?: return
-        val target = (index + delta).coerceIn(0, _state.value.tile.rows.lastIndex)
-        editTile(selectedRow = target) { LayoutEdits.moveRow(it, index, target) }
+        val target = (index + delta).coerceIn(0, _state.value.rows.lastIndex)
+        editRows(selectedRow = target) { LayoutEdits.moveRow(it, index, target) }
     }
 
     fun onRemoveRow() {
         val index = _state.value.selectedRow ?: return
-        editTile(selectedRow = null) { LayoutEdits.removeRow(it, index) }
+        editRows(selectedRow = null) { LayoutEdits.removeRow(it, index) }
     }
 
     fun onEntityPicked(target: PickTarget, entity: EntityState) {
         val current = _state.value
-        val config = LayoutEdits.updateTile(current.config, target.tile) { LayoutEdits.assignEntity(it, target, entity) }
+        val config = LayoutEdits.updateTile(current.config, target.tile) { tile ->
+            onSurface(tile, target.detail) { LayoutEdits.assignEntity(it, target, entity) }
+        }
         save(config, selectedTile = target.tile, selectedRow = target.row)
     }
 
@@ -267,6 +278,16 @@ class EditorViewModel(
             _state.update { it.copy(sendState = result) }
         }
     }
+
+    // Satır düzenlemeleri her iki yüzeyde de aynı LayoutEdits ile yapılır; detay
+    // ekranında satırlar geçici olarak rows'a taşınır, sonuç detail'e geri yazılır.
+    private fun editRows(selectedRow: Int? = _state.value.selectedRow, transform: (TileConfig) -> TileConfig) {
+        val detail = _state.value.editingDetail
+        editTile(selectedRow) { onSurface(it, detail, transform) }
+    }
+
+    private fun onSurface(tile: TileConfig, detail: Boolean, transform: (TileConfig) -> TileConfig): TileConfig =
+        if (detail) tile.copy(detail = transform(tile.copy(rows = tile.detail)).rows) else transform(tile)
 
     private fun editTile(selectedRow: Int? = _state.value.selectedRow, transform: (TileConfig) -> TileConfig) {
         val current = _state.value

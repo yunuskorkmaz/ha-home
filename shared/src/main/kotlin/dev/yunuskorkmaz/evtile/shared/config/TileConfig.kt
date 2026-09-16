@@ -30,7 +30,13 @@ data class TileConfig(
     val accentColor: String = DEFAULT_ACCENT,
     // Tile'daki tüm yazıların ölçeği; küçültünce ekrana daha çok satır sığar.
     val textSize: TextSize = TextSize.NORMAL,
+    // Tile'a dokununca açılan kaydırmalı ekranın satırları. Boşsa tile dokunulduğunda
+    // hiçbir şey açılmaz. Aynı satır tipleri kullanılır, sığma sınırı yoktur.
+    val detail: List<TileRow> = emptyList(),
 ) {
+    // Detay ekranını, tile çiziminde kullanılan aynı içerik üreticisine verebilmek için.
+    fun asDetailTile(): TileConfig = copy(rows = detail, detail = emptyList())
+
     companion object {
         const val DEFAULT_ACCENT = "#854F0B"
 
@@ -142,7 +148,8 @@ data class Connection(
         "Connection(internalUrl=$internalUrl, externalUrl=$externalUrl, token=${if (token.isEmpty()) "" else "***"})"
 }
 
-enum class ActionType { AUTO, TOGGLE, TURN_ON, TURN_OFF, PRESS }
+// OPEN_DETAIL entity gerektirmez: düğme servis çağırmaz, detay ekranını açar.
+enum class ActionType { AUTO, TOGGLE, TURN_ON, TURN_OFF, PRESS, OPEN_DETAIL }
 
 enum class TextMode { LAST_CHANGED, STATE }
 
@@ -157,4 +164,4 @@ val TileRow.entityIds: List<String>
     }.filter { it.isNotEmpty() }
 
 val TileConfig.entityIds: List<String>
-    get() = rows.flatMap { it.entityIds }.distinct()
+    get() = (rows + detail).flatMap { it.entityIds }.distinct()
