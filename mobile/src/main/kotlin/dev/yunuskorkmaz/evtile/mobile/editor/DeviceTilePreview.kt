@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
@@ -38,6 +39,7 @@ fun DeviceTilePreview(
     selectedRow: Int?,
     onRowClick: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    size: Dp = Dimens.previewSize,
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current.density
@@ -62,11 +64,11 @@ fun DeviceTilePreview(
         )
     }
     val resources = remember { TileResources.build() }
-    val scale = Dimens.previewSize.value / Dimens.PREVIEW_WATCH_DIAMETER_DP
+    val scale = size.value / Dimens.PREVIEW_WATCH_DIAMETER_DP
 
     Box(
         modifier = modifier
-            .size(Dimens.previewSize)
+            .size(size)
             .clip(CircleShape)
             .background(Color.Black),
         contentAlignment = Alignment.Center,

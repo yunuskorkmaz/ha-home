@@ -98,6 +98,10 @@
     <string name="editor_add_row">Satır ekle</string>
     <string name="editor_add_short">Satır ekle</string>
     <string name="row_position">%1$d / %2$d. satır</string>
+    <string name="editor_fit_empty">Henüz satır yok</string>
+    <string name="editor_fit_ok">%1$d satır · hepsi sığıyor</string>
+    <string name="editor_fit_hidden">%1$d satır · %2$d tanesi sığmıyor</string>
+    <string name="editor_fit_scrolls">%1$d satır · kaydırmalı, sınır yok</string>
     <string name="editor_row_hidden">Saatte görünmüyor</string>
     <string name="editor_surface_tile">Tile</string>
     <string name="editor_surface_detail">Detay</string>

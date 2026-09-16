@@ -85,8 +85,12 @@ fun RowPanel(
     onMove: (delta: Int) -> Unit,
     onRemove: () -> Unit,
 ) {
-    OutlinedCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(Dimens.screenPadding), verticalArrangement = Arrangement.spacedBy(Dimens.fieldSpacing)) {
+    // Panel kendi çerçevesini çizmez; satır kartının içinde açılır.
+    Column(
+        Modifier.padding(horizontal = Dimens.fieldSpacing).padding(bottom = Dimens.fieldSpacing),
+        verticalArrangement = Arrangement.spacedBy(Dimens.fieldSpacing),
+    ) {
+        run {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(stringResource(rowTypeName(row)), style = MaterialTheme.typography.titleMedium)

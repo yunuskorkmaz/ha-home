@@ -25,10 +25,17 @@ object Dimens {
     // Önizlemenin etrafındaki saat gövdesi payı.
     val watchBezel = 6.dp
 
-    // Tuvalin yüksekliği = çerçeveli önizlemenin yüksekliği.
-    val canvasHeight = 180.dp
-    val rowListSpacing = 4.dp
-    val rowListItemHeight = 34.dp
+    // Tuval tam boyda önizleme kadar; kaydırınca bu yüksekliğe çekilir.
+    // = önizleme + çerçeve payı + dikey kenar boşluğu; azı daireyi kırpar.
+    val canvasHeight = 204.dp
+    val canvasCollapsedHeight = 86.dp
+    val previewCollapsedSize = 64.dp
+
+    // Bu kadar kaydırınca tuval tamamen küçülmüş olur.
+    val canvasCollapseDistance = 140.dp
+
+    val cardBorder = 1.dp
+    val cardSelectedBorder = 2.dp
     val emptyStateIcon = 32.dp
     val primaryButtonHeight = 52.dp
 }

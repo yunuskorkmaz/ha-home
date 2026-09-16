@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.yunuskorkmaz.evtile.mobile.ui.theme.Dimens
 import dev.yunuskorkmaz.evtile.shared.detail.DetailScreen
@@ -24,11 +25,12 @@ fun DeviceDetailPreview(
     selectedRow: Int?,
     onRowClick: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    size: Dp = Dimens.previewSize,
 ) {
-    val scale = Dimens.previewSize.value / Dimens.PREVIEW_WATCH_DIAMETER_DP
+    val scale = size.value / Dimens.PREVIEW_WATCH_DIAMETER_DP
     Box(
         modifier = modifier
-            .size(Dimens.previewSize)
+            .size(size)
             .clip(CircleShape)
             .background(Color.Black),
         contentAlignment = Alignment.Center,
