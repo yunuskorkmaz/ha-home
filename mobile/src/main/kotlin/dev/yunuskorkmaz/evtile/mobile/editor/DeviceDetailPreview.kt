@@ -2,6 +2,7 @@ package dev.yunuskorkmaz.evtile.mobile.editor
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
@@ -39,7 +40,7 @@ fun DeviceDetailPreview(
             content = content,
             onButtonClick = {},
             modifier = Modifier
-                .size(Dimens.PREVIEW_WATCH_DIAMETER_DP.dp)
+                .requiredSize(Dimens.PREVIEW_WATCH_DIAMETER_DP.dp)
                 .graphicsLayer(scaleX = scale, scaleY = scale),
             selectableRows = true,
             selectedRow = selectedRow,

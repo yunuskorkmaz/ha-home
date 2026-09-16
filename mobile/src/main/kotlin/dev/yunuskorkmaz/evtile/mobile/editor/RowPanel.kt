@@ -1,5 +1,9 @@
 package dev.yunuskorkmaz.evtile.mobile.editor
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.material.icons.filled.Add
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -71,141 +75,235 @@ import dev.yunuskorkmaz.evtile.shared.tile.TileIcons
 
 private const val MAX_DECIMALS = 3
 
-// Seçili satırın ayarları. Her değişiklik satırın yeni hâliyle onChange'e gider.
+// Satırın ayarları, başlıklı bölümler hâlinde. Ekran çerçevesi ve önizleme
+// RowEditorScreen'de; burada yalnızca satır tipine göre değişen kısım var.
 @Composable
-fun RowPanel(
+fun RowSettings(
     row: TileRow,
-    rowIndex: Int,
-    rowCount: Int,
-    hiddenOnWatch: Boolean,
-    truncated: Boolean,
     entity: (String) -> EntityState?,
     onChange: (TileRow) -> Unit,
     onPick: (item: Int, slot: EntitySlot) -> Unit,
-    onMove: (delta: Int) -> Unit,
-    onRemove: () -> Unit,
 ) {
-    // Panel kendi çerçevesini çizmez; satır kartının içinde açılır.
-    Column(
-        Modifier.padding(horizontal = Dimens.fieldSpacing).padding(bottom = Dimens.fieldSpacing),
-        verticalArrangement = Arrangement.spacedBy(Dimens.fieldSpacing),
-    ) {
-        run {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(stringResource(rowTypeName(row)), style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        stringResource(R.string.row_position, rowIndex + 1, rowCount),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                val upLabel = stringResource(R.string.row_move_up)
-                val downLabel = stringResource(R.string.row_move_down)
-                IconButton(onClick = { onMove(-1) }, enabled = rowIndex > 0) {
-                    Icon(Icons.Filled.KeyboardArrowUp, contentDescription = upLabel)
-                }
-                IconButton(onClick = { onMove(1) }, enabled = rowIndex < rowCount - 1) {
-                    Icon(Icons.Filled.KeyboardArrowDown, contentDescription = downLabel)
-                }
-                IconButton(onClick = onRemove) {
-                    Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.row_delete), tint = MaterialTheme.colorScheme.error)
-                }
+    Column(verticalArrangement = Arrangement.spacedBy(Dimens.sectionSpacing)) {
+        when (row) {
+            is TitleRow -> SettingsGroup(R.string.section_appearance) {
+                LabelField(row.text, R.string.row_title_text, tooLong = false) { onChange(row.copy(text = it)) }
+                RowSize(row.textSize) { onChange(row.copy(textSize = it)) }
             }
-            if (hiddenOnWatch) Warning(R.string.row_hidden_on_watch)
-            if (truncated) Warning(R.string.row_truncated)
 
-            when (row) {
-                is TitleRow -> {
-                    LabelField(row.text, R.string.row_title_text, tooLong = false) { onChange(row.copy(text = it)) }
-                    RowSize(row.textSize) { onChange(row.copy(textSize = it)) }
-                }
-
-                is ValueRow -> {
+            is ValueRow -> {
+                SettingsGroup(R.string.section_appearance) {
                     LabelField(row.label, R.string.row_label, tooLong = LayoutEdits.isRowLabelTooLong(row.label)) {
                         onChange(row.copy(label = it))
                     }
                     RowSize(row.textSize) { onChange(row.copy(textSize = it)) }
                     SwitchRow(R.string.row_card, row.card) { onChange(row.copy(card = it)) }
+                }
+                ItemsGroup(
+                    title = R.string.section_values,
+                    count = row.values.size,
+                    max = TileConfig.MAX_ROW_ITEMS,
+                    addLabel = R.string.row_add_value,
+                    onAdd = { onChange(row.copy(values = row.values + ValueItem())) },
+                ) {
                     row.values.forEachIndexed { index, item ->
-                        HorizontalDivider()
-                        ValueItemEditor(
-                            item = item,
-                            entity = entity(item.entityId),
-                            onPick = { onPick(index, EntitySlot.VALUE) },
-                            onChange = { onChange(row.copy(values = row.values.toMutableList().apply { set(index, it) })) },
+                        ItemCard(
+                            title = entityTitle(item.entityId, entity(item.entityId)),
                             onRemove = if (row.values.size > 1) {
                                 { onChange(row.copy(values = row.values.filterIndexed { i, _ -> i != index })) }
                             } else {
                                 null
                             },
-                        )
-                    }
-                    if (row.values.size < TileConfig.MAX_ROW_ITEMS) {
-                        TextButton(onClick = { onChange(row.copy(values = row.values + ValueItem())) }) {
-                            Text(stringResource(R.string.row_add_value))
+                        ) {
+                            ValueItemEditor(
+                                item = item,
+                                entity = entity(item.entityId),
+                                onPick = { onPick(index, EntitySlot.VALUE) },
+                                onChange = { onChange(row.copy(values = row.values.toMutableList().apply { set(index, it) })) },
+                            )
                         }
                     }
                 }
+            }
 
-                is BigValueRow -> {
+            is BigValueRow -> {
+                SettingsGroup(R.string.section_appearance) {
                     LabelField(row.label, R.string.row_label, tooLong = false) { onChange(row.copy(label = it)) }
                     RowSize(row.textSize) { onChange(row.copy(textSize = it)) }
-                    ValueItemEditor(
-                        item = row.value,
-                        entity = entity(row.value.entityId),
-                        onPick = { onPick(0, EntitySlot.VALUE) },
-                        onChange = { onChange(row.copy(value = it)) },
-                        onRemove = null,
-                    )
                 }
+                ItemsGroup(R.string.section_values, 1, 1, R.string.row_add_value, {}) {
+                    ItemCard(entityTitle(row.value.entityId, entity(row.value.entityId)), onRemove = null) {
+                        ValueItemEditor(
+                            item = row.value,
+                            entity = entity(row.value.entityId),
+                            onPick = { onPick(0, EntitySlot.VALUE) },
+                            onChange = { onChange(row.copy(value = it)) },
+                        )
+                    }
+                }
+            }
 
-                is ButtonRow -> {
-                    Choice(
-                        options = listOf(ButtonStyle.SQUARE to R.string.button_style_square, ButtonStyle.PILL to R.string.button_style_pill),
-                        selected = row.style,
-                    ) { onChange(row.copy(style = it)) }
-                    Choice(
-                        options = listOf(
-                            IconPosition.TOP to R.string.icon_position_top,
-                            IconPosition.START to R.string.icon_position_start,
-                            IconPosition.ONLY to R.string.icon_position_only,
-                        ),
-                        selected = row.effectiveIconPosition,
-                    ) { onChange(row.copy(iconPosition = it)) }
+            is ButtonRow -> {
+                SettingsGroup(R.string.section_appearance) {
+                    ChoiceRow(R.string.button_style) {
+                        Choice(
+                            options = listOf(ButtonStyle.SQUARE to R.string.button_style_square, ButtonStyle.PILL to R.string.button_style_pill),
+                            selected = row.style,
+                        ) { onChange(row.copy(style = it)) }
+                    }
+                    ChoiceRow(R.string.icon_position) {
+                        Choice(
+                            options = listOf(
+                                IconPosition.TOP to R.string.icon_position_top,
+                                IconPosition.START to R.string.icon_position_start,
+                                IconPosition.ONLY to R.string.icon_position_only,
+                            ),
+                            selected = row.effectiveIconPosition,
+                        ) { onChange(row.copy(iconPosition = it)) }
+                    }
                     RowSize(row.textSize) { onChange(row.copy(textSize = it)) }
+                }
+                ItemsGroup(
+                    title = R.string.section_buttons,
+                    count = row.buttons.size,
+                    max = TileConfig.MAX_ROW_ITEMS,
+                    addLabel = R.string.row_add_button,
+                    onAdd = { onChange(row.copy(buttons = row.buttons + ButtonItem())) },
+                ) {
                     row.buttons.forEachIndexed { index, item ->
-                        if (index > 0) HorizontalDivider()
-                        ButtonItemEditor(
-                            item = item,
-                            entity = entity(item.entityId),
-                            onPick = { onPick(index, EntitySlot.BUTTON) },
-                            onChange = { onChange(row.copy(buttons = row.buttons.toMutableList().apply { set(index, it) })) },
+                        ItemCard(
+                            title = if (item.action == ActionType.OPEN_DETAIL) {
+                                stringResource(R.string.action_open_detail)
+                            } else {
+                                entityTitle(item.entityId, entity(item.entityId))
+                            },
                             onRemove = if (row.buttons.size > 1) {
                                 { onChange(row.copy(buttons = row.buttons.filterIndexed { i, _ -> i != index })) }
                             } else {
                                 null
                             },
-                        )
-                    }
-                    if (row.buttons.size < TileConfig.MAX_ROW_ITEMS) {
-                        TextButton(onClick = { onChange(row.copy(buttons = row.buttons + ButtonItem())) }) {
-                            Text(stringResource(R.string.row_add_button))
+                        ) {
+                            ButtonItemEditor(
+                                item = item,
+                                entity = entity(item.entityId),
+                                onPick = { onPick(index, EntitySlot.BUTTON) },
+                                onChange = { onChange(row.copy(buttons = row.buttons.toMutableList().apply { set(index, it) })) },
+                            )
                         }
                     }
                 }
+            }
 
-                is TextRow -> {
-                    EntityChooser(row.entityId, entity(row.entityId)) { onPick(0, EntitySlot.TEXT) }
-                    Choice(
-                        options = listOf(TextMode.LAST_CHANGED to R.string.dialog_footer_last_changed, TextMode.STATE to R.string.dialog_footer_state),
-                        selected = row.mode,
-                    ) { onChange(row.copy(mode = it)) }
+            is TextRow -> {
+                ItemsGroup(R.string.section_entity, 1, 1, R.string.row_add_value, {}) {
+                    ItemCard(entityTitle(row.entityId, entity(row.entityId)), onRemove = null) {
+                        EntityChooser(row.entityId, entity(row.entityId)) { onPick(0, EntitySlot.TEXT) }
+                    }
+                }
+                SettingsGroup(R.string.section_appearance) {
+                    ChoiceRow(R.string.dialog_footer_mode) {
+                        Choice(
+                            options = listOf(TextMode.LAST_CHANGED to R.string.dialog_footer_last_changed, TextMode.STATE to R.string.dialog_footer_state),
+                            selected = row.mode,
+                        ) { onChange(row.copy(mode = it)) }
+                    }
                     LabelField(row.prefix, R.string.dialog_footer_prefix, tooLong = false) { onChange(row.copy(prefix = it)) }
                     RowSize(row.textSize) { onChange(row.copy(textSize = it)) }
                 }
             }
         }
+    }
+}
+
+// Başlıklı ayar kartı: üstte küçük büyük harf başlık, altında tek kart.
+@Composable
+private fun SettingsGroup(@StringRes title: Int, content: @Composable ColumnScope.() -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(Dimens.inlineSpacing)) {
+        SectionTitle(title)
+        Surface(
+            shape = MaterialTheme.shapes.medium,
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(Dimens.cardBorder, MaterialTheme.colorScheme.outlineVariant),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(
+                Modifier.padding(Dimens.fieldSpacing),
+                verticalArrangement = Arrangement.spacedBy(Dimens.fieldSpacing),
+                content = content,
+            )
+        }
+    }
+}
+
+// Öğe listesi bölümü: başlıkta sayaç, sonunda ekleme düğmesi.
+@Composable
+private fun ItemsGroup(
+    @StringRes title: Int,
+    count: Int,
+    max: Int,
+    @StringRes addLabel: Int,
+    onAdd: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(Dimens.inlineSpacing)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) { SectionTitle(title) }
+            if (max > 1) {
+                Text(
+                    "$count / $max",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        content()
+        if (count < max) {
+            TextButton(onClick = onAdd) {
+                Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(Dimens.iconChoiceSize))
+                Spacer(Modifier.width(Dimens.inlineSpacing))
+                Text(stringResource(addLabel))
+            }
+        }
+    }
+}
+
+@Composable
+private fun SectionTitle(@StringRes title: Int) = Text(
+    stringResource(title).uppercase(),
+    style = MaterialTheme.typography.labelSmall,
+    color = MaterialTheme.colorScheme.primary,
+)
+
+// Tek entity'nin kartı: başlıkta entity adı, içinde o entity'nin ayarları.
+@Composable
+private fun ItemCard(title: String, onRemove: (() -> Unit)?, content: @Composable ColumnScope.() -> Unit) {
+    Surface(
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(Dimens.fieldSpacing), verticalArrangement = Arrangement.spacedBy(Dimens.fieldSpacing)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (onRemove != null) RemoveButton(onRemove)
+            }
+            content()
+        }
+    }
+}
+
+@Composable
+private fun entityTitle(entityId: String, entity: EntityState?): String = when {
+    entityId.isEmpty() -> stringResource(R.string.row_choose_entity)
+    else -> entity?.let(EntitySearch::displayName) ?: entityId
+}
+
+// Etiketi solda, seçenekleri altında duran seçim satırı.
+@Composable
+private fun ChoiceRow(@StringRes label: Int, content: @Composable () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(Dimens.inlineSpacing)) {
+        Text(stringResource(label), style = MaterialTheme.typography.bodyMedium)
+        content()
     }
 }
 
@@ -215,13 +313,9 @@ private fun ValueItemEditor(
     entity: EntityState?,
     onPick: () -> Unit,
     onChange: (ValueItem) -> Unit,
-    onRemove: (() -> Unit)?,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(Dimens.inlineSpacing)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) { EntityChooser(item.entityId, entity, onPick) }
-            if (onRemove != null) RemoveButton(onRemove)
-        }
+    Column(verticalArrangement = Arrangement.spacedBy(Dimens.fieldSpacing)) {
+        EntityChooser(item.entityId, entity, onPick)
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.dialog_decimals), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
             Stepper(item.decimals, 0..MAX_DECIMALS) { onChange(item.copy(decimals = it)) }
@@ -240,19 +334,9 @@ private fun ButtonItemEditor(
     entity: EntityState?,
     onPick: () -> Unit,
     onChange: (ButtonItem) -> Unit,
-    onRemove: (() -> Unit)?,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(Dimens.inlineSpacing)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                if (item.action == ActionType.OPEN_DETAIL) {
-                    Text(stringResource(R.string.action_open_detail), style = MaterialTheme.typography.bodyLarge)
-                } else {
-                    EntityChooser(item.entityId, entity, onPick)
-                }
-            }
-            if (onRemove != null) RemoveButton(onRemove)
-        }
+    Column(verticalArrangement = Arrangement.spacedBy(Dimens.fieldSpacing)) {
+        if (item.action != ActionType.OPEN_DETAIL) EntityChooser(item.entityId, entity, onPick)
         if (item.entityId.isNotEmpty() || item.action == ActionType.OPEN_DETAIL) {
             LabelField(
                 item.label,
@@ -271,31 +355,44 @@ private fun ButtonItemEditor(
 
 @Composable
 private fun EntityChooser(entityId: String, entity: EntityState?, onPick: () -> Unit) {
-    Column(
+    // Kartın başlığı zaten entity adı; burada yalnızca id, anlık değer ve değiştirme.
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = Dimens.listRowMinHeight)
-            .clickable(onClick = onPick),
-        verticalArrangement = Arrangement.Center,
+            .clickable(onClick = onPick)
+            .heightIn(min = Dimens.listRowMinHeight),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Dimens.inlineSpacing),
     ) {
         if (entityId.isEmpty()) {
-            Text(stringResource(R.string.row_choose_entity), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                stringResource(R.string.row_choose_entity),
+                color = MaterialTheme.colorScheme.primary,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.weight(1f),
+            )
         } else {
             val unit = entity?.unitOfMeasurement?.let { " $it" }.orEmpty()
-            Text(
-                entity?.let(EntitySearch::displayName) ?: entityId,
-                style = MaterialTheme.typography.bodyLarge,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                "$entityId · ${entity?.state.orEmpty()}$unit",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Column(Modifier.weight(1f)) {
+                Text(
+                    entityId,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    "${entity?.state.orEmpty()}$unit",
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 1,
+                )
+            }
         }
+        Text(
+            stringResource(R.string.entity_change),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+        )
     }
 }
 

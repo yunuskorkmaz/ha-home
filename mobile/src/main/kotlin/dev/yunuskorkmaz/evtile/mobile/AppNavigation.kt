@@ -19,22 +19,26 @@ import dev.yunuskorkmaz.evtile.mobile.editor.EditorScreen
 import dev.yunuskorkmaz.evtile.mobile.editor.EditorViewModel
 import dev.yunuskorkmaz.evtile.mobile.editor.LayoutRepository
 import dev.yunuskorkmaz.evtile.mobile.editor.PickTarget
+import dev.yunuskorkmaz.evtile.mobile.editor.RowEditorScreen
 import dev.yunuskorkmaz.evtile.mobile.entities.DevicePickerScreen
 import dev.yunuskorkmaz.evtile.mobile.entities.EntityPickerScreen
 import dev.yunuskorkmaz.evtile.mobile.entities.HaDeviceSource
 import dev.yunuskorkmaz.evtile.mobile.entities.EntitySlot
 import dev.yunuskorkmaz.evtile.mobile.entities.HaEntitySource
 
-private enum class Route { EDITOR, CONNECTION, PICKER, DEVICES }
+private enum class Route { EDITOR, ROW, CONNECTION, PICKER, DEVICES }
 
-// Üç ekran: düzen editörü (başlangıç), bağlantı, entity seçici. ViewModel'ler
-// aktivite kapsamında; seçici editörün entity listesini ve düzenini kullanır.
+// Ekranlar: düzen editörü (başlangıç), satır düzenleyici, bağlantı, cihaz ve
+// entity seçiciler. ViewModel'ler aktivite kapsamında; seçiciler editörün
+// entity listesini ve düzenini kullanır.
 @Composable
 fun AppNavigation(app: EvTileApp) {
     var route by rememberSaveable { mutableStateOf(Route.EDITOR) }
     var pickerSlot by rememberSaveable { mutableStateOf(EntitySlot.BUTTON) }
     // Seçici dönünce entity'nin yazılacağı yer (tile, satır, öğe).
     var pickerTarget by rememberSaveable { mutableStateOf(listOf(0, 0, 0)) }
+    // Seçici hangi yüzeyden açıldı: tile düzeni mi, detay ekranı mı.
+    var pickerDetail by rememberSaveable { mutableStateOf(false) }
 
     val editorViewModel: EditorViewModel = viewModel(
         factory = viewModelFactory {
@@ -62,10 +66,42 @@ fun AppNavigation(app: EvTileApp) {
                 },
                 onPickEntity = { target, slot ->
                     pickerTarget = listOf(target.tile, target.row, target.item)
+                    pickerDetail = target.detail
                     pickerSlot = slot
                     route = Route.PICKER
                 },
+                onOpenRow = { index ->
+                    editorViewModel.onSelectRow(index)
+                    route = Route.ROW
+                },
             )
+        }
+        Route.ROW -> {
+            val editorState by editorViewModel.state.collectAsStateWithLifecycle()
+            val row = editorState.row
+            val rowIndex = editorState.selectedRow
+            if (row == null || rowIndex == null) {
+                LaunchedEffect(Unit) { route = Route.EDITOR }
+            } else {
+                RowEditorScreen(
+                    state = editorState,
+                    row = row,
+                    rowIndex = rowIndex,
+                    onChange = editorViewModel::onUpdateRow,
+                    onPick = { item, slot ->
+                        pickerTarget = listOf(editorState.selectedTile, rowIndex, item)
+                        pickerDetail = editorState.editingDetail
+                        pickerSlot = slot
+                        route = Route.PICKER
+                    },
+                    onMove = editorViewModel::onMoveRow,
+                    onRemove = editorViewModel::onRemoveRow,
+                    onBack = {
+                        editorViewModel.onSelectRow(null)
+                        route = Route.EDITOR
+                    },
+                )
+            }
         }
         Route.DEVICES -> {
             BackHandler { route = Route.EDITOR }
@@ -92,16 +128,20 @@ fun AppNavigation(app: EvTileApp) {
             )
         }
         Route.PICKER -> {
-            BackHandler { route = Route.EDITOR }
+            BackHandler { route = if (editorViewModel.state.value.selectedRow != null) Route.ROW else Route.EDITOR }
             val editorState by editorViewModel.state.collectAsStateWithLifecycle()
             EntityPickerScreen(
                 slot = pickerSlot,
                 entities = editorState.entities,
                 onPick = { entity ->
-                    editorViewModel.onEntityPicked(PickTarget(pickerTarget[0], pickerTarget[1], pickerTarget[2]), entity)
-                    route = Route.EDITOR
+                    editorViewModel.onEntityPicked(
+                        PickTarget(pickerTarget[0], pickerTarget[1], pickerTarget[2], pickerDetail),
+                        entity,
+                    )
+                    // Seçici satır düzenleyiciden açıldıysa oraya dön.
+                    route = if (editorViewModel.state.value.selectedRow != null) Route.ROW else Route.EDITOR
                 },
-                onBack = { route = Route.EDITOR },
+                onBack = { route = if (editorViewModel.state.value.selectedRow != null) Route.ROW else Route.EDITOR },
                 onRetry = editorViewModel::onRefreshEntities,
             )
         }

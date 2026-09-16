@@ -27,6 +27,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -105,6 +106,7 @@ import dev.yunuskorkmaz.evtile.shared.tile.ColorHex
 import dev.yunuskorkmaz.evtile.shared.tile.ScreenShape
 import dev.yunuskorkmaz.evtile.shared.tile.RowContent
 import dev.yunuskorkmaz.evtile.shared.tile.TileContent
+import dev.yunuskorkmaz.evtile.shared.tile.TileGeometry
 import dev.yunuskorkmaz.evtile.shared.tile.TileGeometryFitter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -117,20 +119,13 @@ fun EditorScreen(
     onOpenConnection: () -> Unit,
     onAddFromDevice: () -> Unit,
     onPickEntity: (PickTarget, EntitySlot) -> Unit,
+    onOpenRow: (Int) -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val tile = state.tile
-    val values = state.values
-    val placeholder = stringResource(R.string.preview_placeholder)
-    // Düzenlenen yüzey: tile düzeni ya da detay ekranı. İkisi de aynı içerik üreticisinden geçer.
-    val surface = remember(tile, state.editingDetail) { if (state.editingDetail) tile.asDetailTile() else tile }
-    val content = remember(surface, values, placeholder) { TileContent.from(surface, values, placeholder = placeholder) }
-    val geometry = remember(content) {
-        TileGeometryFitter.fit(
-            ScreenShape(Dimens.PREVIEW_WATCH_DIAMETER_DP, Dimens.PREVIEW_WATCH_DIAMETER_DP, isRound = true),
-            content.rows,
-        )
-    }
+    val preview = rememberPreview(state)
+    val content = preview.content
+    val geometry = preview.geometry
     var templateSheet by remember { mutableStateOf<TemplateMode?>(null) }
     var confirmRemoveTile by remember { mutableStateOf(false) }
     val context = LocalContext.current
@@ -232,29 +227,14 @@ fun EditorScreen(
                 // Her satır kendi kartında; seçili olanın ayarları kartın içinde açılır.
                 state.rows.forEachIndexed { index, row ->
                     val contentRow = content.rows.firstOrNull { it.sourceRow == index }
-                    val contentIndex = content.rows.indexOfFirst { it.sourceRow == index }
                     RowCard(
                         index = index,
                         row = row,
                         summary = rowSummary(contentRow),
                         selected = state.selectedRow == index,
-                        // Detay ekranı kaydırıldığı için sığma uyarısı yalnızca tile'da anlamlı.
-                        hiddenOnWatch = !state.editingDetail && (contentIndex < 0 || contentIndex >= geometry.visibleRows),
-                        onClick = { viewModel.onSelectRow(if (state.selectedRow == index) null else index) },
-                    ) {
-                        RowPanel(
-                            row = row,
-                            rowIndex = index,
-                            rowCount = state.rows.size,
-                            hiddenOnWatch = !state.editingDetail && (contentIndex < 0 || contentIndex >= geometry.visibleRows),
-                            truncated = !state.editingDetail && contentIndex in geometry.truncatedRows,
-                            entity = state::entity,
-                            onChange = viewModel::onUpdateRow,
-                            onPick = { item, slot -> onPickEntity(PickTarget(state.selectedTile, index, item, state.editingDetail), slot) },
-                            onMove = viewModel::onMoveRow,
-                            onRemove = viewModel::onRemoveRow,
-                        )
-                    }
+                        hiddenOnWatch = preview.fit(index, state.editingDetail).hidden,
+                        onClick = { onOpenRow(index) },
+                    )
                 }
 
                 AddRowCard(viewModel::onAddRow, onAddFromDevice) { templateSheet = TemplateMode.REPLACE }
@@ -507,7 +487,6 @@ private fun RowCard(
     selected: Boolean,
     hiddenOnWatch: Boolean,
     onClick: () -> Unit,
-    panel: @Composable () -> Unit,
 ) {
     val border = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
     Surface(
@@ -549,14 +528,10 @@ private fun RowCard(
                     )
                 }
                 Icon(
-                    if (selected) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-            }
-            if (selected) {
-                HorizontalDivider()
-                panel()
             }
         }
     }
@@ -646,6 +621,39 @@ private fun rowSummary(row: RowContent?): String = when (row) {
 }
 
 private const val SUMMARY_SEPARATOR = " · "
+
+// Önizleme içeriği ve yerleşimi; satır kartları, tuval ve satır düzenleyici
+// aynı hesabı kullansın diye tek yerde.
+internal data class PreviewState(val content: TileContent, val geometry: TileGeometry) {
+    // Satırın saatte görünüp görünmediği (detay ekranı kaydırıldığı için hep görünür sayılır).
+    fun fit(rowIndex: Int, editingDetail: Boolean): RowFit {
+        if (editingDetail) return RowFit(hidden = false, truncated = false)
+        val index = content.rows.indexOfFirst { it.sourceRow == rowIndex }
+        return RowFit(
+            hidden = index < 0 || index >= geometry.visibleRows,
+            truncated = index in geometry.truncatedRows,
+        )
+    }
+}
+
+internal data class RowFit(val hidden: Boolean, val truncated: Boolean)
+
+@Composable
+internal fun rememberPreview(state: EditorUiState): PreviewState {
+    val placeholder = stringResource(R.string.preview_placeholder)
+    val surface = remember(state.tile, state.editingDetail) {
+        if (state.editingDetail) state.tile.asDetailTile() else state.tile
+    }
+    val values = state.values
+    val content = remember(surface, values, placeholder) { TileContent.from(surface, values, placeholder = placeholder) }
+    val geometry = remember(content) {
+        TileGeometryFitter.fit(
+            ScreenShape(Dimens.PREVIEW_WATCH_DIAMETER_DP, Dimens.PREVIEW_WATCH_DIAMETER_DP, isRound = true),
+            content.rows,
+        )
+    }
+    return remember(content, geometry) { PreviewState(content, geometry) }
+}
 
 // Tuvaldeki tek satırlık özet: kaç satır var, kaçı saate sığmıyor.
 @Composable

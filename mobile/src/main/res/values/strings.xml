@@ -98,6 +98,15 @@
     <string name="editor_add_row">Satır ekle</string>
     <string name="editor_add_short">Satır ekle</string>
     <string name="row_position">%1$d / %2$d. satır</string>
+    <string name="back">Geri</string>
+    <string name="entity_change">Değiştir</string>
+    <string name="section_appearance">Görünüm</string>
+    <string name="section_values">Değerler</string>
+    <string name="section_buttons">Düğmeler</string>
+    <string name="section_entity">Entity</string>
+    <string name="button_style">Düğme biçimi</string>
+    <string name="icon_position">Simge konumu</string>
+    <string name="dialog_footer_mode">Ne gösterilsin</string>
     <string name="editor_fit_empty">Henüz satır yok</string>
     <string name="editor_fit_ok">%1$d satır · hepsi sığıyor</string>
     <string name="editor_fit_hidden">%1$d satır · %2$d tanesi sığmıyor</string>

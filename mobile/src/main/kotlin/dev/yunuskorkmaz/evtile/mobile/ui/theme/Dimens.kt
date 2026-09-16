@@ -31,6 +31,9 @@ object Dimens {
     val canvasCollapsedHeight = 86.dp
     val previewCollapsedSize = 64.dp
 
+    // Satır düzenleyicideki önizleme.
+    val rowEditorPreviewSize = 150.dp
+
     // Bu kadar kaydırınca tuval tamamen küçülmüş olur.
     val canvasCollapseDistance = 140.dp
 
