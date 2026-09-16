@@ -13,10 +13,16 @@ android {
         minSdk = 30
         targetSdk = 36
         versionCode = 1
-        versionName = "0.1.0"
+        versionName = "1.0.0"
     }
 
     buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+
         // Ölçüm için: release gibi (debuggable değil, profil derlemesi uygulanır) ama
         // debug anahtarıyla imzalı; release anahtarı gerektirmeden cihaza kurulur.
         create("benchmark") {
