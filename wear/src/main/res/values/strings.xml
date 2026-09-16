@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:locale="tr">
-    <string name="app_name">Ev Tile</string>
+    <string name="app_name">HA Home</string>
     <string name="tile_label">Ev</string>
     <string name="tile_label_2">Ev 2</string>
     <string name="tile_label_3">Ev 3</string>

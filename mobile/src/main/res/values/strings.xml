@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:locale="tr">
-    <string name="app_name">Ev Tile</string>
+    <string name="app_name">HA Home</string>
 
     <string name="connection_title">Bağlantı</string>
     <string name="connection_internal_url">İç adres</string>

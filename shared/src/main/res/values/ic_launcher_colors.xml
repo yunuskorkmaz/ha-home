@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Uygulama simgesinin zemini; markanın sıcak kehribarı. -->
+    <color name="ic_launcher_background">#8A5209</color>
+</resources>

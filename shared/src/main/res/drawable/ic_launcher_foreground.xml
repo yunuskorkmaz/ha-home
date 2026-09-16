@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Uyarlanabilir simgenin ön planı: 108dp tuval. Glif, maskenin kırpmadığı
+     72dp'lik güvenli dairenin içinde kalır (merkeze uzaklık < 36).
+     Ev silueti; içindeki iki yuvarlatılmış çubuk tile'ın değer satırları. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFF3E4"
+        android:fillType="evenOdd"
+        android:pathData="M54,28L80,50L80,71A5,5 0 0,1 75,76L33,76A5,5 0 0,1 28,71L28,50Z
+                          M38,55h32a3.5,3.5 0 0,1 0,7h-32a3.5,3.5 0 0,1 0,-7z
+                          M38,65h19a3.5,3.5 0 0,1 0,7h-19a3.5,3.5 0 0,1 0,-7z" />
+</vector>

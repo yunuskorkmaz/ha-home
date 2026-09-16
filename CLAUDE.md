@@ -45,7 +45,9 @@ değil, kök `build.gradle.kts`'te iki uygulama modülüne birlikte atanır.
 Modül `build.gradle.kts`'lerine `applicationId` veya `signingConfig`
 ekleme. Release anahtar bilgisi `local.properties`'teki
 `release.storeFile/storePassword/keyAlias/keyPassword` anahtarlarından
-okunur. Sürümler `gradle/libs.versions.toml`'da. AGP 9 Kotlin'i kendisi
+okunur; tanımlı değilse release derlemesi debug anahtarıyla imzalanır
+(kendi cihazına kurulabilsin diye; mağazaya bu APK yüklenmez). Her iki
+modül de aynı anahtarı kullandığı için Data Layer bozulmaz. Sürümler `gradle/libs.versions.toml`'da. AGP 9 Kotlin'i kendisi
 uygular; modüllere `kotlin-android` eklenmez.
 
 İki APK'nın eşleştiğini doğrulamak için:
@@ -160,6 +162,9 @@ token'ı maskeler; dışa aktarılan JSON token içermez. Hiçbir
 ```bash
 ./gradlew :wear:assembleDebug
 ./gradlew :mobile:assembleDebug
+# günlük kullanım için kurulacak sürüm (debuggable değil, hata ayıklama
+# yayın alıcıları yok, ART profili uygulanır)
+./gradlew :wear:assembleRelease :mobile:assembleRelease
 ./gradlew test                      # shared + mobile birim testleri
 # tek test sınıfı (`test` toplu görevi --tests kabul etmez)
 ./gradlew :shared:testDebugUnitTest --tests "dev.yunuskorkmaz.evtile.shared.ha.HaClientTest"

@@ -28,14 +28,18 @@ subprojects {
             // Debug: iki modül de varsayılan ~/.android/debug.keystore ile imzalanır.
             // Release: anahtar bilgisi local.properties'ten okunur, repoya girmez.
             val releaseStoreFile = localProperties.getProperty("release.storeFile")
-            if (releaseStoreFile != null) {
-                val release = signingConfigs.create("release") {
+            buildTypes.getByName("release").signingConfig = if (releaseStoreFile != null) {
+                signingConfigs.create("release") {
                     storeFile = rootProject.file(releaseStoreFile)
                     storePassword = localProperties.getProperty("release.storePassword")
                     keyAlias = localProperties.getProperty("release.keyAlias")
                     keyPassword = localProperties.getProperty("release.keyPassword")
                 }
-                buildTypes.getByName("release").signingConfig = release
+            } else {
+                // Release anahtarı tanımlı değilse kendi cihazına kurulabilsin diye
+                // debug anahtarıyla imzalanır. İkisi de aynı anahtarı kullandığı
+                // için Data Layer çalışmaya devam eder; bu APK mağazaya yüklenmez.
+                signingConfigs.getByName("debug")
             }
         }
     }
