@@ -606,3 +606,26 @@ Her tile'ın, tile düzeninden bağımsız ikinci bir satır listesi var:
   durum + `ServiceCallWorker`.
 - Değerler `TileConfig.entityIds`'e detay satırları da eklendiği için
   aynı tek template çağrısıyla gelir.
+
+### 7.12 Editör düzeni: küçülen önizleme + satır kartları
+
+Dört konsept karşılaştırıldı (doğrudan tuval, küçülen önizleme, anahat
+editörü, çalışma tezgahı); seçilen B+C birleşimi.
+
+- **Tuval** ekranın üstünde, kaydırmaya göre küçülür: boştayken 204dp
+  (önizleme 168dp), gövde kaydırılınca 86dp'lik sabit şeride iner
+  (önizleme 64dp). Küçülmüş önizlemeye dokunmak başa döndürür.
+  Oran `bodyScroll.value / canvasCollapseDistance` ile hesaplanır.
+- Tuvalin sağında yüzey seçici (Tile / Detay), satır ekleme düğmesi ve
+  sığma özeti durur.
+- **Gövde** tam genişlik satır kartları: üstte satırın adı, altında
+  saatte gerçekten gösterdiği değer (`TileContent`'ten, biçimlenmiş).
+  Saate sığmayan kart uyarı ikonu alır.
+- Karta dokunmak ayarlarını kartın içinde açar (`RowPanel` kendi
+  çerçevesini çizmez). Ayrı denetçi bölgesi ve "satır seçin" boş durumu
+  yoktur.
+
+Neden: önizleme + ayrı satır şeridi dikey yığıldığında tuval ekranın
+yarısını kaplıyordu. Bu düzende önizleme hiç kaybolmuyor ama ayarlara
+geçince kendiliğinden yer açıyor; satır kartları detay ekranının 12
+satırında da okunur kalıyor.
