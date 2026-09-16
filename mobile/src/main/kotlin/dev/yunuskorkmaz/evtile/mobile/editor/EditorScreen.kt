@@ -45,6 +45,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -71,6 +72,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -189,12 +191,10 @@ fun EditorScreen(
             // Tuval kendi yüzeyinde ve sabit: satır ayarları kaydırılırken
             // önizleme hep görünür kalır.
             Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.fieldSpacing),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(Dimens.fieldSpacing),
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(Dimens.fieldSpacing),
+                    horizontalArrangement = Arrangement.spacedBy(Dimens.fieldSpacing),
                 ) {
-                    SurfacePicker(state.editingDetail, viewModel::onSelectSurface)
                     val onRowClick: (Int) -> Unit = { viewModel.onSelectRow(if (state.selectedRow == it) null else it) }
                     WatchFrame {
                         if (state.editingDetail) {
@@ -203,15 +203,26 @@ fun EditorScreen(
                             DeviceTilePreview(content, state.selectedRow, onRowClick)
                         }
                     }
-                    RowStrip(
-                        state = state,
-                        content = content,
-                        visibleRows = geometry.visibleRows,
-                        onSelect = viewModel::onSelectRow,
-                        onAddRow = viewModel::onAddRow,
-                        onAddFromDevice = onAddFromDevice,
-                        onTemplates = { templateSheet = TemplateMode.REPLACE },
-                    )
+                    // Satırlar saatteki sırayla, yukarıdan aşağı; önizlemenin yanında.
+                    Column(
+                        modifier = Modifier.weight(1f).height(Dimens.canvasHeight),
+                        verticalArrangement = Arrangement.spacedBy(Dimens.inlineSpacing),
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(Dimens.inlineSpacing),
+                        ) {
+                            SurfacePicker(state.editingDetail, viewModel::onSelectSurface, Modifier.weight(1f))
+                            AddMenu(viewModel::onAddRow, onAddFromDevice) { templateSheet = TemplateMode.REPLACE }
+                        }
+                        RowList(
+                            state = state,
+                            content = content,
+                            visibleRows = geometry.visibleRows,
+                            onSelect = viewModel::onSelectRow,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
                 }
             }
 
@@ -364,7 +375,6 @@ private fun WatchFrame(content: @Composable () -> Unit) {
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surfaceContainerHighest,
         shadowElevation = WATCH_FRAME_ELEVATION,
-        modifier = Modifier.padding(horizontal = Dimens.screenPadding),
     ) {
         Box(Modifier.padding(Dimens.watchBezel), contentAlignment = Alignment.Center) { content() }
     }
@@ -400,8 +410,8 @@ fun tileName(index: Int): String =
 
 // Tile düzeni ile detay ekranı arasında geçiş. Detay ekranı tile'a dokununca açılır.
 @Composable
-private fun SurfacePicker(editingDetail: Boolean, onSelect: (Boolean) -> Unit) {
-    SingleChoiceSegmentedButtonRow(Modifier.padding(horizontal = Dimens.screenPadding)) {
+private fun SurfacePicker(editingDetail: Boolean, onSelect: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+    SingleChoiceSegmentedButtonRow(modifier) {
         SegmentedButton(
             selected = !editingDetail,
             onClick = { onSelect(false) },
@@ -415,52 +425,59 @@ private fun SurfacePicker(editingDetail: Boolean, onSelect: (Boolean) -> Unit) {
     }
 }
 
-// Tuvalin altındaki tek satırlık şerit: satırlar + ekleme menüsü. Önizlemede
-// görünmeyen (saate sığmayan) satırlar ⚠ ile işaretlenir.
+// Önizlemenin yanındaki satır listesi. Sıra saatteki sırayla aynı: en üstteki
+// satır tile'ın en üstündeki satırdır. Saate sığmayanlar uyarı ikonu alır.
+// Satırlar Surface(onClick) değil clickable ile çizilir; Material'ın 48dp
+// dokunma hedefi zorlaması listeyi tuvale sığmayacak kadar uzatıyor.
 @Composable
-private fun RowStrip(
+private fun RowList(
     state: EditorUiState,
     content: TileContent,
     visibleRows: Int,
     onSelect: (Int?) -> Unit,
-    onAddRow: (RowType) -> Unit,
-    onAddFromDevice: () -> Unit,
-    onTemplates: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val hidden = content.rows.drop(visibleRows).map { it.sourceRow }.toSet()
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = Dimens.screenPadding),
-        horizontalArrangement = Arrangement.spacedBy(Dimens.inlineSpacing),
-        verticalAlignment = Alignment.CenterVertically,
+    Column(
+        modifier = modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(Dimens.rowListSpacing),
     ) {
-        // Satırlar kayar, ekleme menüsü sağda sabit kalır.
-        Row(
-            modifier = Modifier.weight(1f, fill = false).horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(Dimens.inlineSpacing),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-                state.rows.forEachIndexed { index, row ->
-                FilterChip(
-                    selected = state.selectedRow == index,
-                    onClick = { onSelect(if (state.selectedRow == index) null else index) },
-                    label = { Text(rowChipLabel(row), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    leadingIcon = if (index in hidden) {
-                        {
-                            Icon(
-                                Icons.Filled.Warning,
-                                contentDescription = stringResource(R.string.editor_row_hidden),
-                                modifier = Modifier.size(Dimens.iconChoiceSize),
-                            )
-                        }
+        state.rows.forEachIndexed { index, row ->
+            val selected = state.selectedRow == index
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(MaterialTheme.shapes.small)
+                    .background(
+                        if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
+                    )
+                    .clickable { onSelect(if (selected) null else index) }
+                    .heightIn(min = Dimens.rowListItemHeight)
+                    .padding(horizontal = Dimens.inlineSpacing),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Dimens.inlineSpacing),
+            ) {
+                Text(
+                    rowChipLabel(row),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (selected) {
+                        MaterialTheme.colorScheme.onSecondaryContainer
                     } else {
-                        null
+                        MaterialTheme.colorScheme.onSurface
                     },
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
                 )
+                if (index in hidden) {
+                    Icon(
+                        Icons.Filled.Warning,
+                        contentDescription = stringResource(R.string.editor_row_hidden),
+                        tint = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.size(Dimens.iconChoiceSize),
+                    )
+                }
             }
-        }
-        // Kayan çipler düğmenin altından geçmesin: düğme tuval zemininde durur.
-        Box(Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow).padding(start = Dimens.inlineSpacing)) {
-            AddMenu(onAddRow, onAddFromDevice, onTemplates)
         }
     }
 }
@@ -469,8 +486,8 @@ private fun RowStrip(
 private fun AddMenu(onAddRow: (RowType) -> Unit, onAddFromDevice: () -> Unit, onTemplates: () -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     Box {
-        FilledTonalButton(onClick = { expanded = true }, contentPadding = PaddingValues(horizontal = Dimens.fieldSpacing)) {
-            Text(stringResource(R.string.editor_add_short))
+        FilledTonalIconButton(onClick = { expanded = true }) {
+            Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.editor_add_short))
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             DropdownMenuItem(text = { Text(stringResource(R.string.editor_add_from_device)) }, onClick = {

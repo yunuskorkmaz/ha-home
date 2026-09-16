@@ -10,7 +10,7 @@ object Dimens {
     val progressIndicatorSize = 16.dp
     val progressIndicatorStroke = 2.dp
 
-    val previewSize = 200.dp
+    val previewSize = 168.dp
 
     // Önizlemenin temsil ettiği saat ekranı (Galaxy Watch7 44mm ≈ 226dp).
     const val PREVIEW_WATCH_DIAMETER_DP = 226f
@@ -23,7 +23,12 @@ object Dimens {
     val iconChoiceSize = 20.dp
 
     // Önizlemenin etrafındaki saat gövdesi payı.
-    val watchBezel = 10.dp
+    val watchBezel = 6.dp
+
+    // Tuvalin yüksekliği = çerçeveli önizlemenin yüksekliği.
+    val canvasHeight = 180.dp
+    val rowListSpacing = 4.dp
+    val rowListItemHeight = 34.dp
     val emptyStateIcon = 32.dp
     val primaryButtonHeight = 52.dp
 }

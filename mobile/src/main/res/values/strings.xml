@@ -96,7 +96,7 @@
         <item quantity="other">%1$d entity</item>
     </plurals>
     <string name="editor_add_row">Satır ekle</string>
-    <string name="editor_add_short">+ Ekle</string>
+    <string name="editor_add_short">Satır ekle</string>
     <string name="row_position">%1$d / %2$d. satır</string>
     <string name="editor_row_hidden">Saatte görünmüyor</string>
     <string name="editor_surface_tile">Tile</string>
