@@ -25,8 +25,10 @@ data class ActiveOverride(val active: Boolean, val at: Long)
 // saat dışarıdan verilir.
 object StateRules {
 
-    // Bu süre içinde tile açılırsa ağa çıkılmaz.
-    const val VALUES_TTL_MS = 60_000L
+    // Bu süre içinde tile açılırsa ağa çıkılmaz. Tile'a her bakışta
+    // onTileEnterEvent yenileme istediği için bu değer aynı zamanda HA dışından
+    // (fiziksel anahtar, otomasyon) gelen değişikliğin görünme gecikmesidir.
+    const val VALUES_TTL_MS = 30_000L
 
     // Bu süreden eski değerler soluk çizilir (HA'ya uzun süredir ulaşılamıyor).
     const val STALE_AFTER_MS = 10 * 60_000L

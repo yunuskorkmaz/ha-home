@@ -89,7 +89,7 @@ her tile ayrı servis (`HomeTileService`, `HomeTile2Service`,
 3. Tile isteğinde config'teki entity'lerden Jinja şablonu üretilir,
    tek `POST /api/template` ile tüm değerler alınır. Önce iç adres
    (1.2 sn), sonra dış adres (6 sn); başarılı adres hatırlanır. Sonuç
-   60 sn önbelleklenir.
+   30 sn önbelleklenir.
 4. Dokunuş: `Clickable` + `LoadAction` → yeni istekte
    `currentState.lastClickableId` ile entity bulunur → optimistik durum
    DataStore'a yazılıp layout döner → `WorkManager` işi: servis çağrısı

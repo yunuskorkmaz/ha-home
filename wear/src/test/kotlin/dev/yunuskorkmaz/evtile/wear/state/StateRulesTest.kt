@@ -16,11 +16,11 @@ class StateRulesTest {
         CachedValues(entries.associate { (id, at) -> id to CachedEntity(EntityValue("on"), at) })
 
     @Test
-    fun `values are fresh for sixty seconds per entity`() {
+    fun `values are fresh for thirty seconds per entity`() {
         val ids = listOf("light.a", "sensor.b")
         assertFalse(StateRules.isFresh(null, ids, now))
-        assertTrue(StateRules.isFresh(cache("light.a" to now - 59_000, "sensor.b" to now - 1_000), ids, now))
-        assertFalse(StateRules.isFresh(cache("light.a" to now - 60_000, "sensor.b" to now), ids, now))
+        assertTrue(StateRules.isFresh(cache("light.a" to now - 29_000, "sensor.b" to now - 1_000), ids, now))
+        assertFalse(StateRules.isFresh(cache("light.a" to now - 30_000, "sensor.b" to now), ids, now))
         // Entity önbellekte yok (başka tile'ın yenilemesi bu tile'ı taze saydırmaz)
         assertFalse(StateRules.isFresh(cache("light.a" to now), ids, now))
         // İnvalidate edilmiş (fetchedAt = 0) ve saat geri alınmış

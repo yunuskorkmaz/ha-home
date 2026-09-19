@@ -180,7 +180,7 @@ Tek istek. Yapılandırmadaki entity listesinden Jinja şablonu üretilir ve
 Önce iç adres denenir (1.2 sn timeout), olmazsa dış adrese düşülür
 (6 sn). Başarılı olan adres bir sonraki çağrı için hatırlanır.
 
-Durum önbelleği 60 saniye; bu süre içinde tile açılırsa ağa çıkılmaz.
+Durum önbelleği 30 saniye; bu süre içinde tile açılırsa ağa çıkılmaz.
 Önbellek bayatsa tile en fazla 3 sn ağı bekler; yetişmezse son bilinen
 değerlerle çizilir. Dokunuş isteğinde hiç ağa çıkılmaz.
 
@@ -291,6 +291,11 @@ Her adım tek oturumda bitecek büyüklükte.
 - Telefonda bir entity'yi değiştirip gönderdikten sonra saatteki tile
   yeniden derleme olmadan güncelleniyor.
 - Tile açılışı önbellek sıcakken ağ isteği yapmıyor, anında çiziliyor.
+- Entity HA tarafından (başka bir uygulama, fiziksel anahtar, otomasyon)
+  değiştirildikten sonra tile'a bakılınca güncel durum görünüyor:
+  `onTileEnterEvent` yenileme ister, önbellek `VALUES_TTL_MS`'ten eskiyse
+  yeniden okunur. Tazelik aralığı (`refreshMinutes`) tek başına yeterli
+  değildir; o yalnızca tile'a bakılmadığı zamanki üst sınırdır.
 - Düğmeye dokunuşta renk 100 ms içinde değişiyor.
 - Ev Wi-Fi'ında, saat Wi-Fi'a doğrudan bağlıyken, dokunuştan cihazın
   gerçekten tepki vermesine < 1 sn. Telefon bağlıyken saat trafiği
