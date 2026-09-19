@@ -9,10 +9,14 @@ import androidx.wear.tiles.TileBuilders.Tile
 import androidx.wear.tiles.TileService
 import com.google.common.util.concurrent.ListenableFuture
 import dev.yunuskorkmaz.evtile.shared.tile.TileResources
+import dev.yunuskorkmaz.evtile.wear.state.TileStateStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.guava.future
 
 // Yalnızca tile yaşam döngüsü. İstek işi TileRequestHandler'da, layout TileLayout.kt'te.
@@ -37,10 +41,22 @@ abstract class BaseHomeTileService(private val tileIndex: Int) : TileService() {
 
     // Tile göz önüne geldiğinde yenileme istenir: tazelik aralığı (refreshMinutes)
     // dolmadan bakıldığında sistem önbellekteki tile'ı çizer ve entity durumu
-    // dakikalarca eski kalır. İstek işlenirken değerler VALUES_TTL_MS'ten taze ise
-    // ağa çıkılmaz, yani bu çağrı HA'yı dövmez.
+    // dakikalarca eski kalır.
+    //
+    // Önbellek de geçersiz kılınır, yani VALUES_TTL_MS'e bakılmaksızın her
+    // bakışta HA okunur: entity saat dışından (fiziksel anahtar, otomasyon,
+    // başka uygulama) değişmiş olabilir ve bakarken gördüğün değer güncel
+    // olmalı. invalidateValues son bilinen değerleri silmez, yalnızca bayat
+    // işaretler; tile yine anında çizilir, cevap gelince tazelenir.
     override fun onTileEnterEvent(requestParams: TileEnterEvent) {
-        getUpdater(this).requestUpdate(javaClass)
+        val service = this
+        serviceScope.launch {
+            // Servis yanıt döndükten sonra her an kapanabilir; yarım kalmasın.
+            withContext(NonCancellable) {
+                TileStateStore(service).invalidateValues()
+                getUpdater(service).requestUpdate(service.javaClass)
+            }
+        }
     }
 
     // Simgeler :shared'da tanımlı; telefon önizlemesi de aynı listeyi kullanır.

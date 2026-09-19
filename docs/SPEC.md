@@ -181,8 +181,10 @@ Tek istek. Yapılandırmadaki entity listesinden Jinja şablonu üretilir ve
 (6 sn). Başarılı olan adres bir sonraki çağrı için hatırlanır.
 
 Durum önbelleği 30 saniye; bu süre içinde tile açılırsa ağa çıkılmaz.
-Önbellek bayatsa tile en fazla 3 sn ağı bekler; yetişmezse son bilinen
-değerlerle çizilir. Dokunuş isteğinde hiç ağa çıkılmaz.
+İstisna: `onTileEnterEvent` önbelleği geçersiz kılar, yani tile göz önüne
+her gelişinde süreye bakılmadan okunur — bakarken görülen değer güncel
+olmalıdır. Önbellek bayatsa tile en fazla 3 sn ağı bekler; yetişmezse son
+bilinen değerlerle çizilir. Dokunuş isteğinde hiç ağa çıkılmaz.
 
 Dış adrese düşüldükten 10 dk sonra iç adres yeniden önce denenir; aksi
 halde eve dönülünce dış adres kalıcı olurdu.
@@ -293,9 +295,13 @@ Her adım tek oturumda bitecek büyüklükte.
 - Tile açılışı önbellek sıcakken ağ isteği yapmıyor, anında çiziliyor.
 - Entity HA tarafından (başka bir uygulama, fiziksel anahtar, otomasyon)
   değiştirildikten sonra tile'a bakılınca güncel durum görünüyor:
-  `onTileEnterEvent` yenileme ister, önbellek `VALUES_TTL_MS`'ten eskiyse
+  `onTileEnterEvent` önbelleği geçersiz kılıp yenileme ister, değerler
   yeniden okunur. Tazelik aralığı (`refreshMinutes`) tek başına yeterli
   değildir; o yalnızca tile'a bakılmadığı zamanki üst sınırdır.
+- On/off entity'lerinde düğme `toggle` gönderir (`ActionType.AUTO`), asla
+  `turn_on`/`turn_off` değil: saatteki değer eskimiş olabilir, gerçek
+  durumu HA bilir. Kullanıcı editörde açıkça "Aç"/"Kapat" seçerse mutlak
+  komut gider, bu bilinçli bir tercihtir.
 - Düğmeye dokunuşta renk 100 ms içinde değişiyor.
 - Ev Wi-Fi'ında, saat Wi-Fi'a doğrudan bağlıyken, dokunuştan cihazın
   gerçekten tepki vermesine < 1 sn. Telefon bağlıyken saat trafiği
