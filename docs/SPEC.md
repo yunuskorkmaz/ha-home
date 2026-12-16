@@ -32,7 +32,7 @@ data class TileConfig(
 
 @Serializable
 data class Connection(
-    val internalUrl: String,      // http://192.168.1.10:8123
+    val internalUrl: String,      // http://<ha-ip>:8123
     val externalUrl: String,      // https://ha.ornek.com
     val token: String,
 )
